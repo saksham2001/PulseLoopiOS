@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Pure, view-agnostic description of the ring's state for the Settings hero card.
