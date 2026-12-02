@@ -16,10 +16,8 @@ import FoundationModels
 /// guided generation can't be built for that schema (the orchestrator's
 /// `JSONRepair` then recovers the object).
 ///
-/// **Text-only:** the shipping FoundationModels SDK has no image-input API
-/// (`PromptBuilder` accepts only text), so image attachments aren't supported
-/// on-device. The Settings UI hides the image-input option when this provider is
-/// selected, so image turns never reach this client.
+/// The coach sends text prompts to this client. Settings hides the image-input
+/// option when this provider is selected.
 ///
 /// Like `GeminiClient`, one instance covers a single agent turn and accumulates
 /// the conversation across `send` calls so repair turns keep prior context.
@@ -150,8 +148,11 @@ final class AppleFoundationModelsClient: ResponsesClient, @unchecked Sendable {
 
     @available(iOS 26.0, *)
     private func generate(requestBody: Data) async throws -> OpenAIResponse {
-        guard SystemLanguageModel.default.isAvailable else {
-            throw ResponsesError.http(status: 503, body: AppleOnDeviceAvailability.current.statusMessage)
+        // iOS supplies the model, including Apple's updated version on iOS 27.
+        let model = SystemLanguageModel.default
+        guard model.isAvailable else {
+            let statusMessage = await MainActor.run { AppleOnDeviceAvailability.current.statusMessage }
+            throw ResponsesError.http(status: 503, body: statusMessage)
         }
 
         let (schema, schemaName) = try ingest(requestBody)
@@ -161,7 +162,7 @@ final class AppleFoundationModelsClient: ResponsesClient, @unchecked Sendable {
         let instructions = systemText.isEmpty
             ? "You are a concise, supportive personal health coach."
             : systemText
-        let session = LanguageModelSession(instructions: instructions)
+        let session = LanguageModelSession(model: model, instructions: instructions)
 
         let text: String
         if let schema, let generated = try? await respondGuided(session: session, prompt: prompt, schema: schema, name: schemaName) {

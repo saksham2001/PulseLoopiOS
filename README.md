@@ -197,8 +197,9 @@ Then build and run on your device.
 
 A ring and an API key are optional for exploring the app: load demo data from
 **Settings → Reseed demo data**. For the Coach, choose a hosted provider with
-your own key, an Apple on-device model on an eligible iPhone running iOS 26+,
-or a [local / self-hosted server](https://saksham2001.github.io/PulseLoopiOS/local-llm-coach/).
+your own key, Apple's on-device model on an eligible iPhone running iOS 26 or
+later, or a [local / self-hosted server](https://saksham2001.github.io/PulseLoopiOS/local-llm-coach/).
+On iOS 27 and later, Coach automatically uses Apple's updated on-device model.
 
 > 📚 **Full step-by-step build, signing, and demo-data instructions:
 > [Getting started — iOS](https://saksham2001.github.io/PulseLoopiOS/getting-started/ios/).**

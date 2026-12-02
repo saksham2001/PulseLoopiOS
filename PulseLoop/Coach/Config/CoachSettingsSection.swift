@@ -100,13 +100,12 @@ struct CoachSettingsSection: View {
         !OpenRouterModel.allCases.contains { $0.rawValue == store.settings.model }
     }
 
-    /// Whether to offer the image-input (multimodal) toggle. Hidden on-device (no
-    /// image API) and on text-only MiniMax models — only MiniMax-M3 is multimodal,
-    /// so attaching a photo to M2.x would just error.
+    /// Whether to offer image input. The Apple coach client sends text prompts,
+    /// and image support on MiniMax is model-specific.
     private var showsImageInputToggle: Bool {
         switch store.settings.providerMode {
         case .appleOnDevice: return false
-        case .userMiniMaxKey: return store.settings.model == MiniMaxModel.m3.rawValue
+        case .userMiniMaxKey: return MiniMaxModel(rawValue: store.settings.minimaxModel) != nil
         default: return true
         }
     }
@@ -149,9 +148,7 @@ struct CoachSettingsSection: View {
                     }
                 }
 
-                // On-device has a single fixed model and runs only on-device (no
-                // cloud backup) — show a privacy/availability card instead of a
-                // model picker.
+                // iOS supplies the on-device model. Show its availability here.
                 if store.settings.providerMode == .appleOnDevice {
                     appleOnDeviceCard
                 } else if store.settings.providerMode == .localOpenAICompat {
@@ -275,6 +272,14 @@ struct CoachSettingsSection: View {
             if store.settings.providerMode == .userOpenRouterKey {
                 SettingsGroup(header: "Routing") {
                     FormToggleRow(title: "Privacy routing", isOn: privacyRoutingBinding)
+
+                    let fable = OpenRouterModel.claudeFable.rawValue
+                    let model = store.settings.openRouterModel
+                    if model == fable || model == fable + ":online" {
+                        Text("Claude Fable 5.2 requests are retained for safety monitoring.")
+                            .font(.caption)
+                            .foregroundStyle(PulseColors.textMuted)
+                    }
 
                     FormValueRow(title: "Provider sort") {
                         Picker("Provider sort", selection: providerSortBinding) {
@@ -408,7 +413,7 @@ struct CoachSettingsSection: View {
     // MARK: - On-device (Apple) info card
 
     /// Privacy + availability panel shown when the on-device provider is picked.
-    /// Replaces the model picker (the model is fixed) and explains the v1 limits.
+    /// Describes the system-supplied model and supported coach features.
     private var appleOnDeviceCard: some View {
         let availability = AppleOnDeviceAvailability.current
         return FormField {
@@ -422,7 +427,7 @@ struct CoachSettingsSection: View {
                         .foregroundStyle(PulseColors.textPrimary)
                 }
                 Text(availability.isAvailable
-                     ? "Your health data is analyzed entirely on your iPhone and never leaves the device. No API key, no network — works offline and free of charge."
+                     ? "Coach uses Apple's updated on-device model on iOS 27 and later. It works offline and needs no API key."
                      : availability.statusMessage)
                     .font(PulseFont.caption.weight(.regular))
                     .foregroundStyle(PulseColors.textSecondary)
@@ -552,10 +557,7 @@ struct CoachSettingsSection: View {
                 } else {
                     store.settings.model = newValue
                 }
-                // MiniMax: only M3 is multimodal — drop image input on text-only
-                // picks so the (now hidden) toggle can't linger enabled.
-                if store.settings.providerMode == .userMiniMaxKey,
-                   store.settings.model != MiniMaxModel.m3.rawValue {
+                if store.settings.providerMode == .userMiniMaxKey, !showsImageInputToggle {
                     store.settings.enableImageInput = false
                 }
             }

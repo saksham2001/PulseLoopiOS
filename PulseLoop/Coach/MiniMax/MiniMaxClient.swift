@@ -12,6 +12,7 @@ import Foundation
 /// `reasoning` object — so none of those are sent. The coach's output shape is
 /// enforced by the injected `promptInstruction` system message plus the
 /// orchestrator's JSON-repair loop, exactly as in the OpenRouter fallback path.
+/// M3.1 Flash accepts a top-level `reasoning_effort`.
 ///
 /// State across turns: the OpenAI Responses API is stateful; Chat Completions is
 /// stateless. This class accumulates the conversation as Chat Completions
@@ -27,8 +28,8 @@ final class MiniMaxClient: ResponsesClient, @unchecked Sendable {
 
     // Accumulated Chat Completions messages for this turn.
     private var messages: [[String: Any]] = []
-    // Maps generated response IDs → the assistant message dict (content + tool_calls)
-    // so a continuation turn can re-insert it before the matching tool results.
+    // Maps response IDs to the assistant message so a continuation turn can
+    // replay its text, reasoning, and tool calls before the matching tool results.
     private var storedAssistantMessage: [String: [String: Any]] = [:]
 
     init(
@@ -58,7 +59,8 @@ final class MiniMaxClient: ResponsesClient, @unchecked Sendable {
             appendContinuation(previousId: previousResponseId!, input: input)
         }
 
-        let body = buildChatBody(tools: convertTools(tools))
+        let effort = (req["reasoning"] as? [String: Any])?["effort"] as? String
+        let body = buildChatBody(tools: convertTools(tools), reasoningEffort: effort)
         let bodyData = try JSONSerialization.data(withJSONObject: body, options: [.withoutEscapingSlashes])
 
         var request = URLRequest(url: endpoint)
@@ -171,9 +173,13 @@ final class MiniMaxClient: ResponsesClient, @unchecked Sendable {
 
     // MARK: - Build request body
 
-    private func buildChatBody(tools: [[String: Any]]) -> [String: Any] {
+    private func buildChatBody(tools: [[String: Any]], reasoningEffort: String?) -> [String: Any] {
         var body: [String: Any] = ["model": model, "messages": messages]
         if !tools.isEmpty { body["tools"] = tools }
+        if let reasoningEffort, let effort = ReasoningEffort(rawValue: reasoningEffort),
+           MiniMaxModel(rawValue: model)?.reasoningEfforts.contains(effort) == true {
+            body["reasoning_effort"] = effort.rawValue
+        }
         return body
     }
 
@@ -205,12 +211,15 @@ final class MiniMaxClient: ResponsesClient, @unchecked Sendable {
 
         let responseId = (root["id"] as? String).map { $0.isEmpty ? UUID().uuidString : $0 } ?? UUID().uuidString
         var outputItems: [ResponseOutputItem] = []
-        // Persist the raw assistant message so a continuation turn can replay it.
+        // Preserve provider reasoning for subsequent tool calls without exposing it as reply text.
         var assistantMessage: [String: Any] = ["role": "assistant"]
+        if let reasoning = message["reasoning_content"] as? String {
+            assistantMessage["reasoning_content"] = reasoning
+        }
 
         if let rawContent = message["content"] as? String {
-            // M-series models emit reasoning inline as `<think>…</think>` blocks by
-            // default; strip them so the coach_response JSON parses cleanly.
+            // Older M-series models can emit inline `<think>` blocks. Strip them
+            // so the coach_response JSON parses cleanly.
             let content = stripThinking(rawContent)
             if !content.isEmpty {
                 outputItems.append(.message(text: content))

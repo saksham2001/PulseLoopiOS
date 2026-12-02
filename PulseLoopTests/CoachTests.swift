@@ -577,13 +577,24 @@ final class ReasoningEffortTests: XCTestCase {
         return s
     }
 
-    /// GPT-6.1 Sol rejects `none` with HTTP 400, so a level left over from Luna is
+    /// GPT-6.2 Sol rejects `none` with HTTP 400, so a level left over from Luna is
     /// dropped back to the model default rather than sent.
     func testUnsupportedEffortIsDropped() {
         XCTAssertEqual(settings(.userOpenAIKey, CoachModel.luna.rawValue, "none").resolvedReasoningEffort, "none")
         XCTAssertNil(settings(.userOpenAIKey, CoachModel.sol.rawValue, "none").resolvedReasoningEffort)
         XCTAssertEqual(settings(.userOpenAIKey, CoachModel.sol.rawValue, "max").resolvedReasoningEffort, "max")
+        XCTAssertNil(settings(.userOpenRouterKey, OpenRouterModel.claudeFable.rawValue, "none").resolvedReasoningEffort)
         XCTAssertNil(settings(.userOpenRouterKey, OpenRouterModel.deepseek.rawValue, "medium").resolvedReasoningEffort)
+    }
+
+    func testNewModelsUseProviderSpecificReasoningLevels() {
+        XCTAssertEqual(CoachModel.default.rawValue, "gpt-6.2-sol")
+        XCTAssertEqual(CoachModel.astra.rawValue, "gpt-6.2-astra")
+        XCTAssertEqual(settings(.userOpenAIKey, CoachModel.terra.rawValue, "none").resolvedReasoningEffort, "none")
+        XCTAssertEqual(settings(.userGeminiKey, GeminiModel.neon.rawValue, "xhigh").resolvedReasoningEffort, "xhigh")
+        XCTAssertNil(settings(.userGeminiKey, GeminiModel.carbon.rawValue, "xhigh").resolvedReasoningEffort)
+        XCTAssertEqual(settings(.userMiniMaxKey, MiniMaxModel.m31Flash.rawValue, "xhigh").resolvedReasoningEffort, "xhigh")
+        XCTAssertNil(settings(.userMiniMaxKey, MiniMaxModel.m3.rawValue, "xhigh").resolvedReasoningEffort)
     }
 
     /// A Custom OpenRouter slug isn't known, so the hint passes through and the
@@ -609,6 +620,46 @@ final class ReasoningEffortTests: XCTestCase {
         for model in presets {
             XCTAssertNotNil(CoachPricingCatalog.price(for: model), "\(model) has no price")
         }
+    }
+}
+
+final class CoachModelMigrationTests: XCTestCase {
+    private func load(_ provider: CoachProviderMode, _ model: String, effort: String = "high") throws -> CoachSettings {
+        let data = try JSONEncoder().encode(["providerMode": provider.rawValue, "model": model, "reasoningEffort": effort])
+        return try JSONDecoder().decode(CoachSettings.self, from: data)
+    }
+
+    func testRetiredGeminiSelectionsUseAvailableRoutes() throws {
+        let flash = try load(.userGeminiKey, "gemini-2.5-flash")
+        XCTAssertEqual(flash.model, GeminiModel.flashLite.rawValue)
+        XCTAssertEqual(flash.resolvedReasoningEffort, "high")
+        XCTAssertEqual(try load(.userGeminiKey, "gemini-2.5-pro").model, GeminiModel.flash38.rawValue)
+        XCTAssertEqual(try load(.userGeminiKey, "gemini-2.0-flash-001").model, GeminiModel.flash38.rawValue)
+        XCTAssertEqual(try load(.userOpenRouterKey, "google/gemini-2.5-flash").openRouterModel, OpenRouterModel.geminiLite.rawValue)
+        let online = try load(.userOpenRouterKey, "google/gemini-2.5-pro:online", effort: "max")
+        XCTAssertEqual(online.openRouterModel, OpenRouterModel.geminiFlash.rawValue + ":online")
+        XCTAssertNil(online.resolvedReasoningEffort)
+    }
+
+    func testRetiredMiniMaxSelectionsUseFlash() throws {
+        let retired = ["MiniMax-M2", "MiniMax-M2.1", "MiniMax-M2.1-highspeed", "MiniMax-M2.5", "MiniMax-M2.5-highspeed",
+                       "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
+        for model in retired {
+            XCTAssertEqual(try load(.userMiniMaxKey, model, effort: "none").minimaxModel, MiniMaxModel.m31Flash.rawValue)
+            XCTAssertFalse(MiniMaxModel.allCases.contains { $0.rawValue == model })
+            XCTAssertNotNil(CoachPricingCatalog.price(for: model))
+        }
+        let upgraded = try load(.userMiniMaxKey, "MiniMax-M2.1", effort: "none")
+        XCTAssertNil(upgraded.resolvedReasoningEffort)
+        XCTAssertEqual(try JSONDecoder().decode(CoachSettings.self, from: JSONEncoder().encode(upgraded)), upgraded)
+    }
+
+    func testActiveAndCustomSelectionsStaySelected() throws {
+        XCTAssertEqual(try load(.userOpenAIKey, "gpt-6.1-sol").model, "gpt-6.1-sol")
+        XCTAssertEqual(try load(.userGeminiKey, "gemini-2.5-flash-lite").model, "gemini-2.5-flash-lite")
+        XCTAssertEqual(try load(.userMiniMaxKey, "MiniMax-M3").minimaxModel, "MiniMax-M3")
+        XCTAssertEqual(try load(.userOpenRouterKey, "acme/custom-model:online").openRouterModel, "acme/custom-model:online")
+        XCTAssertEqual(try load(.localOpenAICompat, "gemini-2.5-flash").model, "gemini-2.5-flash")
     }
 }
 
@@ -753,6 +804,36 @@ final class OpenRouterClientTests: XCTestCase {
         XCTAssertEqual(reasoning["effort"] as? String, "high")
     }
 
+    func testReplaysReasoningDetailsWithToolResults() async throws {
+        StubURLProtocol.statusCode = 200
+        StubURLProtocol.responseBody = Data(#"""
+        {"id":"gen-reasoning","choices":[{"message":{"content":null,
+          "reasoning_details":[{"type":"reasoning.encrypted","data":"opaque","format":"anthropic-claude-v1","index":0}],
+          "tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_daily_summary","arguments":"{}"}}]
+        }}]}
+        """#.utf8)
+
+        let client = OpenRouterClient(apiKey: "sk-or-v1-test", model: "anthropic/claude-fable-5.2", session: session())
+        let first = try await client.send(requestBody: OpenAIRequestBuilder.data(
+            model: "x", input: [], tools: [], textFormat: nil, previousResponseId: nil, reasoningEffort: "low"))
+        let call = try XCTUnwrap(first.functionCalls.first)
+
+        StubURLProtocol.responseBody = okBody
+        _ = try await client.send(requestBody: OpenAIRequestBuilder.data(
+            model: "x", input: [OpenAIRequestBuilder.functionCallOutput(callID: call.callID, output: "{}")],
+            tools: [], textFormat: nil, previousResponseId: first.id, reasoningEffort: "low"))
+
+        let messages = try XCTUnwrap(try sentBody()["messages"] as? [[String: Any]])
+        let assistantIndex = try XCTUnwrap(messages.firstIndex { ($0["role"] as? String) == "assistant" })
+        let details = try XCTUnwrap(messages[assistantIndex]["reasoning_details"] as? [[String: Any]])
+        let expected: [[String: Any]] = [[
+            "type": "reasoning.encrypted", "data": "opaque", "format": "anthropic-claude-v1", "index": 0,
+        ]]
+        XCTAssertEqual(details as NSArray, expected as NSArray)
+        XCTAssertEqual(messages.dropFirst(assistantIndex + 1).first?["tool_call_id"] as? String, call.callID)
+        XCTAssertTrue(first.outputText.isEmpty)
+    }
+
     /// Structured outputs: the Responses-API `text.format` schema must be sent as
     /// Chat Completions `response_format` with `strict: true`, and the provider
     /// object must carry `require_parameters: true` so OpenRouter only routes to
@@ -882,7 +963,45 @@ final class MiniMaxClientTests: XCTestCase {
         let json = try sentBody()
         XCTAssertNil(json["response_format"])
         XCTAssertNil(json["reasoning"])
+        XCTAssertNil(json["reasoning_effort"])
         XCTAssertNil(json["provider"])
+    }
+
+    func testM31FlashForwardsSupportedReasoningEffortAndImage() async throws {
+        StubURLProtocol.statusCode = 200
+        StubURLProtocol.responseBody = okBody
+
+        let client = MiniMaxClient(apiKey: "mm-test", model: "MiniMax-M3.1-Flash", session: session())
+        let imageURL = "data:image/jpeg;base64,dGVzdA=="
+        let input: [[String: Any]] = [["role": "user", "content": [
+            ["type": "input_text", "text": "What is in this photo?"],
+            ["type": "input_image", "image_url": imageURL],
+        ]]]
+        let body = try OpenAIRequestBuilder.data(
+            model: "x", input: input, tools: [], textFormat: nil,
+            previousResponseId: nil, reasoningEffort: "xhigh")
+        _ = try await client.send(requestBody: body)
+
+        let json = try sentBody()
+        XCTAssertEqual(json["reasoning_effort"] as? String, "xhigh")
+        XCTAssertNil(json["reasoning"])
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        let parts = try XCTUnwrap(messages.first?["content"] as? [[String: Any]])
+        XCTAssertEqual(parts.last?["type"] as? String, "image_url")
+        XCTAssertEqual((parts.last?["image_url"] as? [String: String])?["url"], imageURL)
+    }
+
+    func testM31FlashOmitsUnsupportedReasoningEffort() async throws {
+        StubURLProtocol.statusCode = 200
+        StubURLProtocol.responseBody = okBody
+
+        let client = MiniMaxClient(apiKey: "mm-test", model: "MiniMax-M3.1-Flash", session: session())
+        let body = try OpenAIRequestBuilder.data(
+            model: "x", input: [], tools: [], textFormat: nil,
+            previousResponseId: nil, reasoningEffort: "none")
+        _ = try await client.send(requestBody: body)
+
+        XCTAssertNil(try sentBody()["reasoning_effort"])
     }
 
     /// M-series models emit reasoning inline as `<think>…</think>`; those blocks
@@ -901,16 +1020,14 @@ final class MiniMaxClientTests: XCTestCase {
         XCTAssertEqual(response.outputText, "the answer")
     }
 
-    /// Continuation turn: the assistant `tool_calls` message must be replayed
-    /// before the `tool` result answering it (Chat Completions ordering), on the
-    /// same client instance.
-    func testReplaysAssistantToolCallsOnContinuation() async throws {
-        let client = MiniMaxClient(apiKey: "mm-test", model: "MiniMax-M3", session: session())
+    /// Replay the assistant's tool calls and separate reasoning before the tool result.
+    func testM31FlashReplaysAssistantToolCallsAndReasoning() async throws {
+        let client = MiniMaxClient(apiKey: "mm-test", model: "MiniMax-M3.1-Flash", session: session())
 
         // Turn 1: the model asks for a tool call.
         StubURLProtocol.statusCode = 200
         StubURLProtocol.responseBody = Data("""
-        {"id":"mm-turn1","choices":[{"message":{"content":null,"tool_calls":[
+        {"id":"mm-turn1","choices":[{"message":{"content":null,"reasoning_content":"Check the daily summary.","tool_calls":[
           {"id":"call_1","type":"function","function":{"name":"get_daily_summary","arguments":"{}"}}
         ]}}]}
         """.utf8)
@@ -918,6 +1035,7 @@ final class MiniMaxClientTests: XCTestCase {
             model: "x", input: [], tools: [], textFormat: nil,
             previousResponseId: nil, reasoningEffort: nil))
         let callID = try XCTUnwrap(first.functionCalls.first).callID
+        XCTAssertEqual(first.outputText, "")
 
         // Turn 2: we feed the tool result back, keyed by the prior response id.
         StubURLProtocol.responseBody = okBody
@@ -929,6 +1047,7 @@ final class MiniMaxClientTests: XCTestCase {
         let messages = try XCTUnwrap(try sentBody()["messages"] as? [[String: Any]])
         // The replayed assistant message carrying the tool call.
         let assistant = try XCTUnwrap(messages.first { ($0["role"] as? String) == "assistant" })
+        XCTAssertEqual(assistant["reasoning_content"] as? String, "Check the daily summary.")
         let toolCalls = try XCTUnwrap(assistant["tool_calls"] as? [[String: Any]])
         XCTAssertEqual(toolCalls.first?["id"] as? String, "call_1")
         // The tool result, ordered after the assistant message.
