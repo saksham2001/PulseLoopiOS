@@ -151,7 +151,8 @@ final class AppleFoundationModelsClient: ResponsesClient, @unchecked Sendable {
         // iOS supplies the model, including Apple's updated version on iOS 27.
         let model = SystemLanguageModel.default
         guard model.isAvailable else {
-            throw ResponsesError.http(status: 503, body: AppleOnDeviceAvailability.current.statusMessage)
+            let statusMessage = await MainActor.run { AppleOnDeviceAvailability.current.statusMessage }
+            throw ResponsesError.http(status: 503, body: statusMessage)
         }
 
         let (schema, schemaName) = try ingest(requestBody)

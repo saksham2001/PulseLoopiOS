@@ -3,7 +3,7 @@ import Foundation
 /// Transport-agnostic interface the orchestrator depends on (so tests can inject
 /// a stub). Takes a pre-serialized request body so no non-Sendable dictionaries
 /// cross the concurrency boundary.
-protocol ResponsesClient: Sendable {
+nonisolated protocol ResponsesClient: Sendable {
     func send(requestBody: Data) async throws -> OpenAIResponse
 }
 
