@@ -25,8 +25,7 @@ final class OpenRouterClient: ResponsesClient, @unchecked Sendable {
 
     // Accumulated Chat Completions messages for this turn.
     private var messages: [[String: Any]] = []
-    // Maps generated response IDs → the assistant message dict (content + tool_calls)
-    // so a continuation turn can re-insert it before the matching tool results.
+    // Maps generated response IDs to assistant messages for replay before matching tool results.
     private var storedAssistantMessage: [String: [String: Any]] = [:]
     // Set in `convertTools` when the orchestrator's hosted `web_search` tool spec
     // is seen; routes to OpenRouter's `:online` model suffix (see `onlineModelSlug`).
@@ -346,6 +345,10 @@ final class OpenRouterClient: ResponsesClient, @unchecked Sendable {
 
         if outputItems.isEmpty { throw ResponsesError.emptyOutput }
 
+        // OpenRouter needs the original reasoning details when continuing a tool call.
+        if let details = message["reasoning_details"] as? [[String: Any]] {
+            assistantMessage["reasoning_details"] = details
+        }
         storedAssistantMessage[responseId] = assistantMessage
         return OpenAIResponse(id: responseId, outputItems: outputItems, usage: usage(from: root))
     }

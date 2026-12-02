@@ -86,23 +86,15 @@ enum ReasoningEffort: String, CaseIterable, Identifiable {
 
     /// Levels every reasoning-capable model accepts — offered for a Custom slug.
     static let common: [ReasoningEffort] = [.low, .medium, .high]
-    /// GPT-6 Sol/Astra and Claude 5.5.
     static let lowToMax: [ReasoningEffort] = [.low, .medium, .high, .xhigh, .max]
 }
 
 /// Preset MiniMax model choices surfaced in Settings. MiniMax's catalog is small
 /// and fixed (unlike OpenRouter), so these are exact API model names rather than a
-/// free-text field. The stored `CoachSettings.model` stays a string, so a new
-/// model name still works if typed/served; these are just the curated picks.
-///
-/// The M2.5 and M2.7 families are omitted: MiniMax closes them to new users on
-/// Oct 19 2026 and retires them on Nov 18 2026. `MiniMax-M3.1-Flash-Preview` is
-/// plan-only (not pay-as-you-go), so it isn't offered to API-key users either.
+/// free-text field. The stored `CoachSettings.model` stays a string.
 enum MiniMaxModel: String, CaseIterable, Identifiable {
-    case m3            = "MiniMax-M3"
-    case m21           = "MiniMax-M2.1"
-    case m21highspeed  = "MiniMax-M2.1-highspeed"
-    case m2            = "MiniMax-M2"
+    case m31Flash = "MiniMax-M3.1-Flash"
+    case m3       = "MiniMax-M3"
 
     var id: String { rawValue }
 
@@ -110,25 +102,26 @@ enum MiniMaxModel: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .m3:           return "Latest — agentic reasoning, tool use, 1M context (default)"
-        case .m21:          return "Strong multi-language programming (~60 tps)"
-        case .m21highspeed: return "M2.1 — faster (~100 tps)"
-        case .m2:           return "Agentic capabilities, advanced reasoning"
+        case .m31Flash: return "Fast & lower cost (default)"
+        case .m3:       return "Multimodal reasoning & tool use"
         }
     }
 
-    /// Sensible default when switching to MiniMax — the latest agentic model, best
-    /// suited to the coach's multi-round tool loop.
-    static let `default` = MiniMaxModel.m3
+    var reasoningEfforts: [ReasoningEffort] {
+        self == .m31Flash ? ReasoningEffort.lowToMax : []
+    }
+
+    static let `default` = MiniMaxModel.m31Flash
 }
 
-/// Preset Gemini model choices surfaced in Settings. `gemini-2.0-flash` was shut
-/// down June 1 2026, and since Sep 18 2026 the 2.5 models only serve keys that
-/// already used them, so the picks are the current Gemini 3/4 models.
+/// Preset Gemini model choices surfaced in Settings.
 enum GeminiModel: String, CaseIterable, Identifiable {
     case flash38    = "gemini-3.8-flash"
     case flashLite  = "gemini-3.5-flash-lite"
     case argon      = "gemini-4-argon"
+    case hydrogen   = "gemini-4-hydrogen"
+    case neon       = "gemini-4-neon"
+    case carbon     = "gemini-4-carbon"
 
     var id: String { rawValue }
 
@@ -138,16 +131,19 @@ enum GeminiModel: String, CaseIterable, Identifiable {
         switch self {
         case .flash38:   return "Fast & capable (default)"
         case .flashLite: return "Lowest cost & latency"
-        case .argon:     return "Best reasoning"
+        case .argon:     return "Deep reasoning"
+        case .hydrogen:  return "Fast Gemini 4 reasoning"
+        case .neon:      return "Balanced Gemini 4 reasoning"
+        case .carbon:    return "Best Gemini 4 reasoning"
         }
     }
 
-    /// Accepted `thinkingConfig.thinkingLevel` values — 3.8 Flash and 4 Argon
-    /// reject `minimal`.
+    /// Accepted `thinkingConfig.thinkingLevel` values.
     var reasoningEfforts: [ReasoningEffort] {
         switch self {
         case .flashLite: return [.minimal, .low, .medium, .high]
-        case .flash38, .argon: return [.low, .medium, .high]
+        case .flash38, .argon, .carbon: return [.low, .medium, .high]
+        case .hydrogen, .neon: return [.low, .medium, .high, .xhigh]
         }
     }
 
@@ -163,11 +159,17 @@ enum OpenRouterModel: String, CaseIterable, Identifiable {
     case claudeSonnet = "anthropic/claude-sonnet-5.5"
     case claudeOpus   = "anthropic/claude-opus-5.5"
     case claudeHaiku  = "anthropic/claude-haiku-5.5"
-    case gptSol       = "openai/gpt-6.1-sol"
+    case claudeFable  = "anthropic/claude-fable-5.2"
+    case gptAstra     = "openai/gpt-6.2-astra"
+    case gptSol       = "openai/gpt-6.2-sol"
+    case gptSol61     = "openai/gpt-6.1-sol"
     case gptLuna      = "openai/gpt-6-luna"
     case geminiPro    = "google/gemini-4-argon"
     case geminiFlash  = "google/gemini-3.8-flash"
-    case deepseek     = "deepseek/deepseek-v4.1-flash"
+    case geminiNeon   = "google/gemini-4-neon"
+    case geminiLite   = "google/gemini-3.5-flash-lite"
+    case deepseek     = "deepseek/deepseek-v4.1-flash-1017"
+    case deepseek910  = "deepseek/deepseek-v4.1-flash"
 
     var id: String { rawValue }
 
@@ -176,23 +178,32 @@ enum OpenRouterModel: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .claudeSonnet: return "Balanced, great for coaching (default)"
-        case .claudeOpus:   return "Most capable Claude"
+        case .claudeOpus:   return "Advanced reasoning"
         case .claudeHaiku:  return "Fastest, lowest-cost Claude"
+        case .claudeFable:  return "Most capable Claude"
+        case .gptAstra:     return "Best OpenAI reasoning"
         case .gptSol:       return "OpenAI balanced flagship"
+        case .gptSol61:     return "Previous-generation Sol"
         case .gptLuna:      return "Lower cost & latency"
         case .geminiPro:    return "Deep reasoning"
         case .geminiFlash:  return "Fast & capable"
+        case .geminiNeon:   return "Balanced Gemini 4 reasoning"
+        case .geminiLite:   return "Lowest-cost Gemini"
         case .deepseek:     return "Strong open reasoning, low cost"
+        case .deepseek910:  return "Previous DeepSeek V4.1 Flash snapshot"
         }
     }
 
     /// Effort levels the model lists in OpenRouter's `reasoning.supported_efforts`.
     var reasoningEfforts: [ReasoningEffort] {
         switch self {
-        case .claudeSonnet, .claudeOpus, .claudeHaiku, .gptSol: return ReasoningEffort.lowToMax
-        case .gptLuna:                 return [.none] + ReasoningEffort.lowToMax
+        case .claudeSonnet, .claudeOpus, .claudeFable, .gptAstra, .gptSol, .gptSol61:
+            return ReasoningEffort.lowToMax
+        case .claudeHaiku, .gptLuna:   return [.none] + ReasoningEffort.lowToMax
         case .geminiPro, .geminiFlash: return [.low, .medium, .high]
-        case .deepseek:                return [.low, .high, .max]
+        case .geminiNeon:              return [.low, .medium, .high, .xhigh]
+        case .geminiLite:              return [.minimal, .low, .medium, .high]
+        case .deepseek, .deepseek910:  return [.none, .low, .high, .max]
         }
     }
 
@@ -206,8 +217,11 @@ enum OpenRouterModel: String, CaseIterable, Identifiable {
 /// just the curated picks surfaced in Settings.
 enum CoachModel: String, CaseIterable, Identifiable {
     case luna = "gpt-6-luna"
-    case sol = "gpt-6.1-sol"
-    case astra = "gpt-6-astra"
+    case terra = "gpt-6.1-terra"
+    case sol = "gpt-6.2-sol"
+    case astra = "gpt-6.2-astra"
+    case sol61 = "gpt-6.1-sol"
+    case astra60 = "gpt-6-astra"
 
     var id: String { rawValue }
 
@@ -216,16 +230,19 @@ enum CoachModel: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .luna: return "Lower cost & latency"
+        case .terra: return "Efficient reasoning"
         case .sol: return "Balanced (default)"
         case .astra: return "Best reasoning"
+        case .sol61: return "Previous-generation Sol"
+        case .astra60: return "Previous-generation Astra"
         }
     }
 
     /// Accepted `reasoning.effort` levels — Sol and Astra reject `none` (HTTP 400).
     var reasoningEfforts: [ReasoningEffort] {
         switch self {
-        case .luna: return [.none] + ReasoningEffort.lowToMax
-        case .sol, .astra: return ReasoningEffort.lowToMax
+        case .luna, .terra: return [.none] + ReasoningEffort.lowToMax
+        case .sol, .astra, .sol61, .astra60: return ReasoningEffort.lowToMax
         }
     }
 
@@ -326,9 +343,13 @@ struct CoachSettings: Codable, Equatable {
     var knownReasoningEfforts: [ReasoningEffort]? {
         switch providerMode {
         case .userOpenAIKey: return CoachModel(rawValue: model)?.reasoningEfforts
-        case .userOpenRouterKey: return OpenRouterModel(rawValue: model)?.reasoningEfforts
-        // A non-preset Gemini model may be a 2.5 model, which rejects `thinkingLevel`.
+        case .userOpenRouterKey:
+            let slug = openRouterModel
+            let base = slug.hasSuffix(":online") ? String(slug.dropLast(":online".count)) : slug
+            return OpenRouterModel(rawValue: base)?.reasoningEfforts
+        // Older Gemini models can reject `thinkingLevel`.
         case .userGeminiKey: return GeminiModel(rawValue: model)?.reasoningEfforts ?? []
+        case .userMiniMaxKey: return MiniMaxModel(rawValue: minimaxModel)?.reasoningEfforts ?? []
         default: return nil
         }
     }
@@ -355,6 +376,36 @@ struct CoachSettings: Codable, Equatable {
 
     init() {}
 
+    /// Replace only known retired IDs for the saved provider. Stored message IDs
+    /// and usage prices are separate from these settings.
+    private static func migrateRetiredModel(_ model: String, provider: CoachProviderMode) -> String {
+        let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch provider {
+        case .userGeminiKey:
+            switch trimmed {
+            case "gemini-2.0-flash", "gemini-2.0-flash-001", "gemini-2.5-pro": return GeminiModel.flash38.rawValue
+            case "gemini-2.5-flash": return GeminiModel.flashLite.rawValue
+            default: return model
+            }
+        case .userOpenRouterKey:
+            switch trimmed {
+            case "google/gemini-2.5-pro": return OpenRouterModel.geminiFlash.rawValue
+            case "google/gemini-2.5-pro:online": return OpenRouterModel.geminiFlash.rawValue + ":online"
+            case "google/gemini-2.5-flash": return OpenRouterModel.geminiLite.rawValue
+            case "google/gemini-2.5-flash:online": return OpenRouterModel.geminiLite.rawValue + ":online"
+            default: return model
+            }
+        case .userMiniMaxKey:
+            switch trimmed.lowercased() {
+            case "minimax-m2", "minimax-m2.1", "minimax-m2.1-highspeed",
+                 "minimax-m2.5", "minimax-m2.5-highspeed", "minimax-m2.7", "minimax-m2.7-highspeed":
+                return MiniMaxModel.default.rawValue
+            default: return model
+            }
+        default: return model
+        }
+    }
+
     /// Tolerant decode: missing keys (older stored settings, new fields) fall back
     /// to defaults instead of failing the whole decode.
     init(from decoder: Decoder) throws {
@@ -362,7 +413,8 @@ struct CoachSettings: Codable, Equatable {
         let d = CoachSettings.default
         coachMasterEnabled = try c.decodeIfPresent(Bool.self, forKey: .coachMasterEnabled) ?? d.coachMasterEnabled
         providerMode = try c.decodeIfPresent(CoachProviderMode.self, forKey: .providerMode) ?? d.providerMode
-        model = try c.decodeIfPresent(String.self, forKey: .model) ?? d.model
+        let storedModel = try c.decodeIfPresent(String.self, forKey: .model) ?? d.model
+        model = Self.migrateRetiredModel(storedModel, provider: providerMode)
         reasoningEffort = try c.decodeIfPresent(String.self, forKey: .reasoningEffort)
         enableWebSearch = try c.decodeIfPresent(Bool.self, forKey: .enableWebSearch) ?? d.enableWebSearch
         orEnablePrivacyRouting = try c.decodeIfPresent(Bool.self, forKey: .orEnablePrivacyRouting) ?? d.orEnablePrivacyRouting
