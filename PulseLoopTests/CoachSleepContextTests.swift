@@ -120,7 +120,7 @@ final class CoachSleepContextTests: XCTestCase {
         if let scope { arguments["sleep_scope"] = scope }
         let result = try await tool("prepare_chart", arguments: arguments, context: context)
         let data = try JSONSerialization.data(withJSONObject: try XCTUnwrap(result["chart"]))
-        return try XCTUnwrap(CoachChart.decode(data))
+        return try JSONDecoder().decode(CoachChart.self, from: data)
     }
 
     private func tool(_ name: String, arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {

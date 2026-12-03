@@ -323,24 +323,35 @@ final class CoachOrchestratorTests: XCTestCase {
     func testFinalChartMustMatchChartPreparedInThisTurn() async throws {
         let c = try TestSupport.makeContext()
         let flags = CoachFeatureFlags(settings: TestSupport.enabledCoachSettings(), hasAPIKey: true)
-        let day = CoachDataAccess.localDateString(Date())
-        TestSupport.insertActivity(date: Date(), steps: 8200, into: c)
+        let start = "2026-06-01"
+        let end = "2026-06-04"
+        let readings = [(start, 4200), ("2026-06-02", 8200), (end, 6100)]
+        for (day, steps) in readings {
+            let date = try XCTUnwrap(CoachDataAccess.parseLocalDate(day))
+            TestSupport.insertActivity(date: date, steps: steps, into: c)
+        }
         let chart = CoachChart(
-            chartType: .bar, title: "Steps", metric: .steps, range: .init(start: day, end: day),
-            data: [.init(x: day, y: 8200, series: nil)]
+            chartType: .line, title: "Daily steps", metric: .steps, range: .init(start: start, end: end),
+            data: readings.map { .init(x: $0.0, y: Double($0.1), series: nil) }
         )
         let arguments = """
-        {"chart_type":"bar","title":"Steps","metric":"steps","start":"\(day)","end":"\(day)",
-         "granularity":"day","annotations":[]}
+        {"chart_type":"line","title":"Daily steps","metric":"steps","start":"\(start)","end":"\(end)",
+         "granularity":"day","sleep_scope":null,"annotations":[]}
         """
         let prepare = OpenAIResponse(id: "chart", outputItems: [
             .functionCall(.init(name: "prepare_chart", callID: "c1", arguments: arguments))
         ])
         let goodReply = try chartReply(chart)
         let good = orchestrator(client: StubResponsesClient([prepare, goodReply]), flags: flags, context: c)
-        let result = await good.runTurn(userText: "Chart today's steps", packet: packet(c), recentMessages: [])
+        let result = await good.runTurn(userText: "Chart my steps from June 1 to 4", packet: packet(c), recentMessages: [])
         XCTAssertEqual(result.assistant.chart, chart)
-        let renderer = ImageRenderer(content: CoachResponseView(response: result.assistant).frame(width: 340))
+        let view = CoachResponseView(response: result.assistant)
+            .padding(16)
+            .frame(width: 340, alignment: .leading)
+            .background(PulseColors.cardSoft)
+            .environment(\.colorScheme, .dark)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
         let image = try XCTUnwrap(renderer.uiImage)
         XCTAssertGreaterThan(image.size.height, 170)
         let attachment = XCTAttachment(image: image)
@@ -366,7 +377,7 @@ final class CoachOrchestratorTests: XCTestCase {
     }
 
     private func chartReply(_ chart: CoachChart) throws -> OpenAIResponse {
-        let answer = CoachResponse(responseType: .insightWithChart, title: "", summary: "Today's steps.", chart: chart)
+        let answer = CoachResponse(responseType: .insightWithChart, title: "", summary: "June 2 was your highest day.", chart: chart)
         return OpenAIResponse(id: "final", outputItems: [.message(text: try XCTUnwrap(answer.encodedJSON()))])
     }
 
