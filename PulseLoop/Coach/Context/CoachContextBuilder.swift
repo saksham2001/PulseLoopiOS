@@ -86,24 +86,13 @@ enum CoachContextBuilder {
             peakHrToday: summary.peakHeartRateToday
         )
 
-        let sleep = summary.sleep.map { s -> CoachContextPacket.SleepContext in
-            CoachContextPacket.SleepContext(
-                date: localDate(s.session.date),
-                totalMin: s.session.totalMinutes,
-                deepMin: s.deepMinutes,
-                lightMin: s.lightMinutes,
-                awakeMin: s.awakeMinutes,
-                score: s.session.score,
-                confidence: "medium",
-                decoderNote: DataQualityAnalyzer.sleepDecoderNote
-            )
-        }
+        let (latestSleep, lastNightSleep) = sleepContexts(for: now, summary: summary.sleep, context: context)
 
         let warnings = DataQualityAnalyzer.warnings(
             .init(
                 profileCompleteness: completeness,
                 daysAvailable: daysAvailable,
-                hasSleep: sleep != nil,
+                hasSleep: latestSleep != nil,
                 lastSyncAt: device?.lastSyncAt,
                 isDemo: summary.isDemo
             ),
@@ -113,13 +102,15 @@ enum CoachContextBuilder {
         return CoachContextPacket(
             generatedAt: iso(now),
             timezone: TimeZone.current.identifier,
+            isDemoData: summary.isDemo,
             profile: profileContext,
             device: deviceContext,
             goals: goals,
             today: today,
             lastSevenDays: week,
             latestVitals: vitals,
-            latestSleep: sleep,
+            latestSleep: latestSleep,
+            lastNightSleep: lastNightSleep,
             recentWorkouts: recentWorkouts(context: context, limit: budget.maxWorkouts),
             memories: memories(context: context, limit: budget.maxMemories, valueCap: budget.memoryValueCap),
             conversationSummary: cap(conversationSummary, to: budget.conversationSummaryCap),
@@ -127,6 +118,42 @@ enum CoachContextBuilder {
             environment: environment,
             nutrition: shareNutrition ? nutritionContext(summary: summary, context: context, now: now) : nil
         )
+    }
+
+    private static func sleepContexts(
+        for now: Date, summary: SleepSummary?, context: ModelContext
+    ) -> (latest: CoachContextPacket.SleepContext?, lastNight: CoachContextPacket.SleepContext?) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        let sessions = CoachDataAccess.sleepSessions(start: localDate(yesterday), end: localDate(today), context: context)
+            .filter { $0.startAt <= now && $0.endAt <= now }
+        let night = SleepService.dayReferenceNight(now: now, calendar: calendar)
+        let lastNight = CoachDataAccess.sleepSessions(sessions, matching: .overnight)
+            .filter { calendar.isDate($0.date, inSameDayAs: night) }
+            .max { $0.totalMinutes < $1.totalMinutes }
+        let latest = sessions.max { $0.startAt < $1.startAt }
+
+        func entry(_ session: SleepSession) -> CoachContextPacket.SleepContext {
+            let value = summary.flatMap { $0.session.id == session.id ? $0 : nil }
+                ?? SleepService.summary(for: session, context: context)
+            let hasInterval = session.endAt > session.startAt
+            return CoachContextPacket.SleepContext(
+                date: localDate(session.date),
+                startAt: hasInterval ? iso(session.startAt) : nil,
+                endAt: hasInterval ? iso(session.endAt) : nil,
+                sessionTiming: CoachDataAccess.sleepTiming(for: session, calendar: calendar),
+                totalMin: session.totalMinutes,
+                deepMin: value.deepMinutes,
+                lightMin: value.lightMinutes,
+                awakeMin: value.awakeMinutes,
+                score: session.score,
+                confidence: "medium",
+                decoderNote: DataQualityAnalyzer.sleepDecoderNote
+            )
+        }
+        let latestContext = latest.map(entry)
+        return (latestContext, lastNight?.id == latest?.id ? latestContext : lastNight.map(entry))
     }
 
     private static func nutritionContext(

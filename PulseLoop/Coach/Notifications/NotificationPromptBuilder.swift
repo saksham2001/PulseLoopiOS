@@ -30,6 +30,7 @@ enum NotificationPromptBuilder {
         Rules:
         - Be warm and engaging, like a thoughtful coach. At most one emoji, and only if it fits.
         - Ground every claim in the provided data. If data is thin, keep it light and honest; never invent numbers.
+        - Use last_night_sleep for overnight sleep. If it is absent, choose another metric for the morning check-in.
         - No medical diagnosis or alarming language. Wellness tone only.
         - When an `environment` block (city + weather) is present, actively consider it when shaping the check-in (outdoor vs indoor, timing around rain, hydration).
         - When a `nutrition` block is present, you may briefly relate intake to the eating goal (e.g. calories left) — \
