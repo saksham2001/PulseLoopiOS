@@ -81,10 +81,13 @@ struct CoachOrchestrator {
         // Initial input: system + developer + recent turns + the new user message.
         // Images only ever ride on user turns (system/developer/assistant stay text).
         let budget = flags.contextBudget
-        let systemPrompt = budget == .compact ? CoachPromptBuilder.systemPromptCompact : CoachPromptBuilder.systemPrompt
+        let toolsAvailable = !toolSpecs.isEmpty
+        let systemPrompt = budget == .compact || !toolsAvailable
+            ? CoachPromptBuilder.systemPromptCompact : CoachPromptBuilder.systemPrompt
         var input: [[String: Any]] = [
             OpenAIRequestBuilder.message(role: "system", content: systemPrompt),
-            OpenAIRequestBuilder.message(role: "developer", content: CoachPromptBuilder.developerMessage(packet: packet, budget: budget)),
+            OpenAIRequestBuilder.message(role: "developer", content: CoachPromptBuilder.developerMessage(
+                packet: packet, budget: budget, toolsAvailable: toolsAvailable)),
         ]
         for m in recentMessages {
             let isUser = m.role == "user"
@@ -105,6 +108,7 @@ struct CoachOrchestrator {
         var toolCalls = 0
         var rounds = 0
         var argFailures: [String: Int] = [:]
+        var preparedCharts: [CoachChart] = []
 
         while rounds < flags.maxRounds {
             let functionCalls = response.functionCalls
@@ -129,6 +133,13 @@ struct CoachOrchestrator {
                 let startedAt = Date()
                 let result = await ToolCallExecutor.execute(fc, registry: registry, context: toolContext)
                 let finishedAt = Date()
+                if fc.name == "prepare_chart",
+                   !result.isError,
+                   let prepared = try? JSONDecoder().decode(
+                       ChartTools.PreparedChart.self, from: Data(result.jsonString.utf8)
+                   ), !prepared.chart.data.isEmpty {
+                    preparedCharts.append(prepared.chart)
+                }
 
                 if result.isError, result.jsonString.contains("invalid arguments") {
                     argFailures[fc.name, default: 0] += 1
@@ -161,7 +172,16 @@ struct CoachOrchestrator {
         }
 
         do {
-            let assistant = try await parseFinal(response, textFormat: textFormat, tally: tally)
+            var assistant = try await parseFinal(response, textFormat: textFormat, tally: tally)
+            if let chart = assistant.chart, !preparedCharts.contains(chart) {
+                assistant.chart = nil
+            }
+            if assistant.responseType == .insightWithChart, assistant.chart == nil {
+                assistant.responseType = .insight
+                if assistant.dataQualityNote == nil {
+                    assistant.dataQualityNote = "I couldn’t display a chart for this reply."
+                }
+            }
             onTrace(CoachTraceEvent(label: "", status: .done))
             return TurnResult(
                 assistant: assistant, trace: trace, pendingActions: toolContext.pendingActions,

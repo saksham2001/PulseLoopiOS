@@ -561,6 +561,7 @@ extension Calendar {
     /// Sleep starting at or after this hour rolls onto the *next* morning's waking day; anything
     /// earlier (including small-hours and daytime naps) stays on the current day.
     static let sleepEveningBoundaryHour = 19  // 7 PM
+    static let sleepMorningBoundaryHour = 4   // 4 AM
 
     /// The waking-morning day key for a sleep session starting at `date`. Sleep that begins at or
     /// after 7 PM belongs to the *next* day's waking morning (you fall asleep tonight, wake tomorrow),
@@ -622,7 +623,7 @@ enum SleepService {
     static func dayReferenceNight(now: Date = Date(), calendar: Calendar = .current) -> Date {
         let startOfToday = calendar.startOfDay(for: now)
         let hour = calendar.component(.hour, from: now)
-        if hour < 4 {
+        if hour < Calendar.sleepMorningBoundaryHour {
             return calendar.date(byAdding: .day, value: -1, to: startOfToday) ?? startOfToday
         }
         return startOfToday

@@ -8,48 +8,54 @@ struct CoachResponseView: View {
     var onChipTap: ((String) -> Void)?
 
     var body: some View {
+        let notes = CoachResponseNotes(response)
         VStack(alignment: .leading, spacing: 10) {
-            if !response.title.isEmpty {
+            if !response.title.isEmpty, !notes.repeatsUrgent(response.title) {
                 Text(coachMarkdown: response.title)
                     .font(PulseFont.subheadline.weight(.semibold))
                     .foregroundStyle(PulseColors.textPrimary)
             }
 
-            if !response.summary.isEmpty {
-                Text(coachMarkdown: response.summary)
+            if !response.summary.isEmpty, !notes.repeatsUrgent(response.summary) {
+                CoachMarkdownContent(text: response.summary)
                     .font(PulseFont.subheadline.weight(.regular))
                     .lineSpacing(4)
                     .foregroundStyle(PulseColors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            bulletsSection
+            if let urgent = notes.urgent {
+                urgentNote(urgent)
+            }
+
+            bulletsSection(response.bullets.filter { !notes.repeatsUrgent($0) })
+            referencesSection
 
             if let chart = response.chart {
                 CoachChartView(chart: chart).padding(.top, 2)
             }
 
-            if let safety = response.safetyNote, !safety.isEmpty {
-                noteRow(icon: "exclamationmark.triangle.fill", text: safety, tone: PulseColors.warning)
+            if let safetyNote = notes.safety {
+                inlineNote(safetyNote)
             }
 
-            if let dq = response.dataQualityNote, !dq.isEmpty {
-                noteRow(icon: "info.circle", text: dq, tone: PulseColors.textMuted)
+            if let dataQuality = notes.dataQuality {
+                inlineNote(dataQuality)
             }
 
-            sourcesSection
             chipsSection
         }
+        .tint(PulseColors.info)
     }
 
     @ViewBuilder
-    private var bulletsSection: some View {
-        if !response.bullets.isEmpty {
+    private func bulletsSection(_ bullets: [String]) -> some View {
+        if !bullets.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-                ForEach(response.bullets, id: \.self) { bullet in
+                ForEach(bullets, id: \.self) { bullet in
                     HStack(alignment: .top, spacing: 6) {
                         Text("•").foregroundStyle(PulseColors.accent)
-                        Text(coachMarkdown: bullet).foregroundStyle(PulseColors.textSecondary)
+                        CoachMarkdownContent(text: bullet).foregroundStyle(PulseColors.textSecondary)
                     }
                     .font(PulseFont.footnote.weight(.regular))
                 }
@@ -58,34 +64,43 @@ struct CoachResponseView: View {
     }
 
     @ViewBuilder
-    private var sourcesSection: some View {
-        if !response.sources.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("SOURCES")
-                    .font(PulseFont.nano).tracking(1.2)
-                    .foregroundStyle(PulseColors.textMuted)
-                ForEach(response.sources) { source in
-                    sourceLink(source)
+    private var referencesSection: some View {
+        let inline = Set(([response.title, response.summary] + response.bullets).flatMap(CoachReference.markdownURLs))
+        let references = CoachReference.unique(response.sources).filter { !inline.contains($0.url) }
+        if !references.isEmpty {
+            let publisherCounts = Dictionary(grouping: references, by: \.publisher).mapValues(\.count)
+            let links = ForEach(references) { reference in
+                sourceLink(reference, sharedPublisher: publisherCounts[reference.publisher, default: 0] > 1)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    links
+                }
+                .fixedSize(horizontal: true, vertical: false)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    links
                 }
             }
-            .padding(.top, 2)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("References")
         }
     }
 
-    @ViewBuilder
-    private func sourceLink(_ source: CoachSource) -> some View {
-        if let url = URL(string: source.url) {
-            Link(destination: url) {
-                Text("\(source.title) — \(source.publisher)")
-                    .font(PulseFont.caption2.weight(.regular))
-                    .foregroundStyle(PulseColors.info)
-                    .underline()
+    private func sourceLink(_ reference: CoachReference, sharedPublisher: Bool) -> some View {
+        Link(destination: reference.url) {
+            HStack(spacing: 4) {
+                Text(sharedPublisher ? reference.title : reference.publisher ?? reference.title)
+                    .lineLimit(1)
+                Image(systemName: "arrow.up.right")
+                    .font(PulseFont.micro.weight(.semibold))
+                    .accessibilityHidden(true)
             }
-        } else {
-            Text("\(source.title) — \(source.publisher)")
-                .font(PulseFont.caption2.weight(.regular))
-                .foregroundStyle(PulseColors.textMuted)
+            .font(PulseFont.caption2.weight(.medium))
+            .foregroundStyle(PulseColors.info)
+            .padding(.vertical, 3)
         }
+        .accessibilityLabel(reference.accessibilityLabel)
     }
 
     @ViewBuilder
@@ -106,15 +121,116 @@ struct CoachResponseView: View {
         }
     }
 
-    private func noteRow(icon: String, text: String, tone: Color) -> some View {
+    private func inlineNote(_ text: String) -> some View {
+        Text(coachMarkdown: text)
+            .font(PulseFont.caption.weight(.regular))
+            .foregroundStyle(PulseColors.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func urgentNote(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Image(systemName: icon).font(PulseFont.caption2.weight(.regular)).foregroundStyle(tone)
-            Text(coachMarkdown: text).font(PulseFont.caption.weight(.regular)).foregroundStyle(tone)
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(PulseFont.caption2.weight(.regular))
+                .foregroundStyle(PulseColors.warning)
+                .accessibilityHidden(true)
+            Text(coachMarkdown: text)
+                .font(PulseFont.footnote.weight(.medium))
+                .foregroundStyle(PulseColors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(tone.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(PulseColors.warning.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+struct CoachResponseNotes {
+    let urgent: String?
+    let safety: String?
+    let dataQuality: String?
+
+    init(_ response: CoachResponse) {
+        let safetyNote = Self.note(response.safetyNote)
+        let isUrgent = response.responseType == .safetyGuidance
+        urgent = isUrgent ? (safetyNote ?? response.summary.trimmedCoachText) : nil
+
+        var visible = Set(([response.title, response.summary] + response.bullets).map(Self.comparisonText))
+        if let urgent { visible.insert(Self.comparisonText(urgent)) }
+        safety = isUrgent ? nil : Self.unique(safetyNote, in: &visible)
+        dataQuality = Self.unique(Self.note(response.dataQualityNote), in: &visible)
+    }
+
+    func repeatsUrgent(_ text: String) -> Bool {
+        guard let urgent else { return false }
+        return Self.comparisonText(urgent) == Self.comparisonText(text)
+    }
+
+    private static func note(_ raw: String?) -> String? {
+        guard let text = raw?.trimmedCoachText, text.lowercased() != "null" else { return nil }
+        return text
+    }
+
+    private static func unique(_ note: String?, in visible: inout Set<String>) -> String? {
+        guard let note, visible.insert(comparisonText(note)).inserted else { return nil }
+        return note
+    }
+
+    private static func comparisonText(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+    }
+}
+
+struct CoachReference: Identifiable {
+    let url: URL
+    let title: String
+    let publisher: String?
+    var id: URL { url }
+
+    var accessibilityLabel: String {
+        guard let publisher, title.caseInsensitiveCompare(publisher) != .orderedSame else { return title }
+        return "\(title), \(publisher)"
+    }
+
+    static func unique(_ sources: [CoachSource]) -> [CoachReference] {
+        var seen: Set<URL> = []
+        return sources.compactMap { source in
+            guard let url = webURL(source.url), seen.insert(url).inserted else { return nil }
+            let publisher = source.publisher.trimmedCoachText
+            let title = source.title.trimmedCoachText ?? publisher ?? url.host ?? url.absoluteString
+            return CoachReference(url: url, title: title, publisher: publisher)
+        }
+    }
+
+    static func webURL(_ input: String) -> URL? {
+        guard let input = input.trimmedCoachText,
+              var parts = URLComponents(string: input),
+              let scheme = parts.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil else { return nil }
+        parts.scheme = scheme
+        parts.host = host.lowercased()
+        if parts.path.isEmpty { parts.path = "/" }
+        return parts.url
+    }
+
+    static func markdownURLs(_ text: String) -> [URL] {
+        markdown(text)?.runs.compactMap { run in
+            run.link.flatMap { webURL($0.absoluteString) }
+        } ?? []
+    }
+
+    static func markdown(_ text: String) -> AttributedString? {
+        try? AttributedString(
+            markdown: text,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )
+    }
+}
+
+private extension String {
+    var trimmedCoachText: String? {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }
 
@@ -157,13 +273,22 @@ extension Text {
     /// literal string if parsing fails. `inlineOnlyPreservingWhitespace` keeps
     /// line breaks intact for multi-line summaries/bullets.
     init(coachMarkdown string: String) {
-        if let attributed = try? AttributedString(
-            markdown: string,
-            options: AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        ) {
-            self.init(attributed)
+        if let attributed = CoachReference.markdown(string) {
+            self.init(coachAttributed: attributed)
         } else {
             self.init(verbatim: string)
         }
+    }
+
+    init(coachAttributed value: AttributedString) {
+        var attributed = value
+        let unsupportedLinks = attributed.runs.filter { run in
+            guard let link = run.link else { return false }
+            return CoachReference.webURL(link.absoluteString) == nil
+        }.map(\.range)
+        for range in unsupportedLinks {
+            attributed[range].link = nil
+        }
+        self.init(attributed)
     }
 }
