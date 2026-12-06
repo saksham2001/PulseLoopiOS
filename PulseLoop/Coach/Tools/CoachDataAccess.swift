@@ -71,9 +71,56 @@ enum CoachDataAccess {
 
     static func sleepSessions(start: String, end: String, context: ModelContext) -> [SleepSession] {
         guard let bounds = dayBounds(start, end) else { return [] }
-        return SleepRepository.sessions(context: context)
-            .filter { $0.date >= bounds.start && $0.date < bounds.end }
-            .sorted { $0.date < $1.date }
+        let first = bounds.start
+        let limit = bounds.end
+        let descriptor = FetchDescriptor<SleepSession>(
+            predicate: #Predicate { $0.date >= first && $0.date < limit && $0.totalMinutes > 0 },
+            sortBy: [SortDescriptor(\.date), SortDescriptor(\.startAt)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    enum SleepTiming: String, Encodable { case overnight, daytime, unknown }
+    enum SleepScope: String, Decodable {
+        case overnight, daytime, all
+
+        static var schema: [String: Any] {
+            ["type": ["string", "null"], "description": "overnight, daytime, or all. Null defaults to overnight."]
+        }
+    }
+
+    /// Classifies recorded clock times relative to the saved waking day. A daytime
+    /// interval says when sleep occurred without inferring that the user intended a nap.
+    static func sleepTiming(for session: SleepSession, calendar: Calendar = .current) -> SleepTiming {
+        let day = calendar.startOfDay(for: session.date)
+        let evening = Calendar.sleepEveningBoundaryHour
+        let morning = Calendar.sleepMorningBoundaryHour
+        guard session.endAt > session.startAt,
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: day),
+              let nightStart = calendar.date(bySettingHour: evening, minute: 0, second: 0, of: yesterday),
+              let nightEnd = calendar.date(bySettingHour: morning, minute: 0, second: 0, of: day),
+              let dayEnd = calendar.date(bySettingHour: evening, minute: 0, second: 0, of: day) else {
+            return .unknown
+        }
+        if session.startAt < nightEnd && session.endAt > nightStart { return .overnight }
+        if session.startAt >= nightEnd && session.endAt <= dayEnd { return .daytime }
+        return .unknown
+    }
+
+    static func sleepSessions(_ sessions: [SleepSession], matching scope: SleepScope) -> [SleepSession] {
+        switch scope {
+        case .all: return sessions
+        case .overnight: return sessions.filter { sleepTiming(for: $0) == .overnight }
+        case .daytime: return sessions.filter { sleepTiming(for: $0) == .daytime }
+        }
+    }
+
+    static func sleepTotalsByWakingDay(
+        _ sessions: [SleepSession], matching scope: SleepScope
+    ) -> [(date: Date, minutes: Int)] {
+        let calendar = Calendar.current
+        let days = Dictionary(grouping: sleepSessions(sessions, matching: scope)) { calendar.startOfDay(for: $0.date) }
+        return days.map { ($0.key, $0.value.reduce(0) { $0 + $1.totalMinutes }) }.sorted { $0.0 < $1.0 }
     }
 
     static func activitySessions(start: String, end: String, context: ModelContext) -> [ActivitySession] {
@@ -100,9 +147,9 @@ enum CoachDataAccess {
 
     /// Daily-aligned value series for a metric over a range, used by analysis +
     /// charts. Activity metrics come from daily rollups; hr/spo2 are averaged per
-    /// day; sleep uses total minutes per night.
+    /// day; sleep is summed by waking day for the requested subset of sessions.
     static func dailySeries(
-        metric: CoachChartMetric, start: String, end: String, context: ModelContext
+        metric: CoachChartMetric, start: String, end: String, context: ModelContext, sleepScope: SleepScope = .overnight
     ) -> [(date: Date, value: Double)] {
         switch metric {
         case .steps, .calories, .distance, .activeMinutes:
@@ -126,8 +173,8 @@ enum CoachDataAccess {
                 (day, (ms.map(\.value).reduce(0, +) / Double(ms.count)).rounded(toPlaces: 1))
             }.sorted { $0.date < $1.date }
         case .sleep:
-            return sleepSessions(start: start, end: end, context: context)
-                .map { ($0.date, Double($0.totalMinutes)) }
+            let sessions = sleepSessions(start: start, end: end, context: context)
+            return sleepTotalsByWakingDay(sessions, matching: sleepScope).map { ($0.date, Double($0.minutes)) }
         }
     }
 
@@ -136,7 +183,8 @@ enum CoachDataAccess {
     /// hour, "day" averages per day. Activity/sleep metrics are daily rollups and
     /// always return one point per day. Capped to 300 points (even downsample).
     static func seriesPoints(
-        metric: CoachChartMetric, start: String, end: String, granularity: String, context: ModelContext
+        metric: CoachChartMetric, start: String, end: String, granularity: String, sleepScope: SleepScope = .overnight,
+        context: ModelContext
     ) -> [(x: String, y: Double)] {
         let dated: [(Date, Double)]
         let labeler: (Date) -> String
@@ -163,7 +211,7 @@ enum CoachDataAccess {
                 labeler = isoString
             }
         default:  // activity/sleep are daily rollups
-            dated = dailySeries(metric: metric, start: start, end: end, context: context).map { ($0.date, $0.value) }
+            dated = dailySeries(metric: metric, start: start, end: end, context: context, sleepScope: sleepScope)
             labeler = localDateString
         }
 

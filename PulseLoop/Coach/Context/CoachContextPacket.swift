@@ -10,13 +10,17 @@ import Foundation
 struct CoachContextPacket: Encodable {
     var generatedAt: String
     var timezone: String
+    var isDemoData: Bool = false
     var profile: ProfileContext
     var device: DeviceContext
     var goals: GoalContext
     var today: DayContext
     var lastSevenDays: WeekContext
     var latestVitals: VitalsContext
+    /// The most recent recorded session, which can be daytime sleep.
     var latestSleep: SleepContext?
+    /// The primary overnight session on the app's reference waking day, when recorded.
+    var lastNightSleep: SleepContext?
     var recentWorkouts: [WorkoutContext]
     var memories: [MemoryContext]
     var conversationSummary: String?
@@ -68,7 +72,7 @@ struct CoachContextPacket: Encodable {
         var distanceKm: Double?
         var activeMinutes: Int?
         /// "none" | "low" | "medium" | "high"
-        var dataConfidence: String
+        var dataConfidence: String?
     }
 
     struct WeekContext: Encodable {
@@ -90,7 +94,11 @@ struct CoachContextPacket: Encodable {
     }
 
     struct SleepContext: Encodable {
+        /// The app's waking-day record key. The actual clock times are separate.
         var date: String
+        var startAt: String?
+        var endAt: String?
+        var sessionTiming: CoachDataAccess.SleepTiming
         var totalMin: Int
         var deepMin: Int
         var lightMin: Int

@@ -16,6 +16,7 @@ struct NotificationContextPacket: Encodable {
     var goals: CoachContextPacket.GoalContext
     var today: CoachContextPacket.DayContext
     var latestSleep: CoachContextPacket.SleepContext?
+    var lastNightSleep: CoachContextPacket.SleepContext?
     var latestVitals: CoachContextPacket.VitalsContext
     var hrLast12h: CoachDataAccess.Stats
     var spo2Last12h: CoachDataAccess.Stats
@@ -55,6 +56,7 @@ enum NotificationContextBuilder {
             goals: packet.goals,
             today: packet.today,
             latestSleep: packet.latestSleep,
+            lastNightSleep: packet.lastNightSleep,
             latestVitals: packet.latestVitals,
             hrLast12h: CoachDataAccess.stats(hr),
             spo2Last12h: CoachDataAccess.stats(spo2),

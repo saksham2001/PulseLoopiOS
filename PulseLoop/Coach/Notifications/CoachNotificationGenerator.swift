@@ -84,7 +84,7 @@ enum CoachNotificationGenerator {
         let name = packet.profileName.map { ", \($0)" } ?? ""
         switch slot {
         case .morning:
-            if let sleep = packet.latestSleep {
+            if let sleep = packet.lastNightSleep {
                 let h = sleep.totalMin / 60, m = sleep.totalMin % 60
                 return CoachNotification(title: "Good morning\(name)",
                                          body: "You logged \(h)h \(m)m of sleep. Here's to a strong day — get moving when you can.")
