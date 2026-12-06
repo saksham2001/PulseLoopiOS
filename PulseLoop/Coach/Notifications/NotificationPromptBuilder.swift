@@ -41,7 +41,12 @@ enum NotificationPromptBuilder {
         """
     }
 
-    static func developerMessage(packet: NotificationContextPacket, angle: String = "", recentTexts: [String] = []) -> String {
+    static func developerMessage(
+        packet: NotificationContextPacket,
+        angle: String = "",
+        recentTexts: [String] = [],
+        language: String? = CoachLanguage.languageName()
+    ) -> String {
         let json = encode(packet)
         var blocks = ["Context (last ~12 hours):\n\(json)"]
         if !angle.isEmpty {
@@ -53,6 +58,7 @@ enum NotificationPromptBuilder {
         }
         blocks.append("Write a fresh \(packet.slot) check-in now as {\"title\",\"body\",\"tip\",\"followUp\",\"skip\"}.")
         return blocks.joined(separator: "\n\n")
+            + CoachLanguage.outputLanguageInstruction(what: "the notification's title, body, tip, and followUp", language: language)
     }
 
     // MARK: - Proactive anomaly alerts
@@ -75,9 +81,13 @@ enum NotificationPromptBuilder {
         """
     }
 
-    static func anomalyDeveloperMessage(packet: NotificationContextPacket, anomaly: CoachAnomaly) -> String {
+    static func anomalyDeveloperMessage(
+        packet: NotificationContextPacket,
+        anomaly: CoachAnomaly,
+        language: String? = CoachLanguage.languageName()
+    ) -> String {
         let json = encode(packet)
-        return """
+        let base = """
         Detected: \(anomaly.facts)
 
         Supporting context (last ~12 hours):
@@ -85,6 +95,10 @@ enum NotificationPromptBuilder {
 
         Write a calm heads-up now as {"title","body","tip","followUp","skip"}.
         """
+        return base + CoachLanguage.outputLanguageInstruction(
+            what: "the notification's title, body, tip, and followUp",
+            language: language
+        )
     }
 
     private static func encode(_ packet: NotificationContextPacket) -> String {

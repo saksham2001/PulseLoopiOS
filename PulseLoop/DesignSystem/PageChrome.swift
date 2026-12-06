@@ -46,13 +46,20 @@ extension View {
 /// transition into a page never reflows the content.
 struct PageHeader<Trailing: View>: View {
     let title: String
+    var localizeTitle: Bool = true
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
             // Centered title — one canonical style for every page.
-            Text(title)
+            Group {
+                if localizeTitle {
+                    Text(LocalizedStringKey(title))
+                } else {
+                    Text(title)
+                }
+            }
                 .font(PulseFont.headline)
                 .foregroundStyle(PulseColors.textPrimary)
                 .lineLimit(1)
@@ -93,9 +100,9 @@ extension View {
 
     /// Same, with a trailing control (e.g. an edit/delete button) in the header —
     /// for pages that used to put actions in the system toolbar.
-    func pageChrome<T: View>(_ title: String, @ViewBuilder trailing: @escaping () -> T) -> some View {
+    func pageChrome<T: View>(_ title: String, localizeTitle: Bool = true, @ViewBuilder trailing: @escaping () -> T) -> some View {
         VStack(spacing: 0) {
-            PageHeader(title: title, trailing: trailing)
+            PageHeader(title: title, localizeTitle: localizeTitle, trailing: trailing)
             self
         }
         .toolbar(.hidden, for: .navigationBar)

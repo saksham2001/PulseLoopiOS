@@ -115,8 +115,8 @@ struct CoachView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(coldStartPrompts, id: \.self) { prompt in
-                                Button { send(prompt) } label: {
-                                    Text(prompt)
+                                Button { send(String(localized: String.LocalizationValue(prompt))) } label: {
+                                    Text(LocalizedStringKey(prompt))
                                         .font(PulseFont.caption.weight(.regular))
                                         .foregroundStyle(PulseColors.textSecondary)
                                         .padding(.horizontal, 12).padding(.vertical, 7)

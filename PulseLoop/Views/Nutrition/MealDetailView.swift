@@ -56,7 +56,7 @@ struct MealDetailView: View {
             }
         }
         .background(PulseColors.background)
-        .pageChrome(entry?.name ?? "Meal") {
+        .pageChrome(entry?.name ?? "Meal", localizeTitle: entry?.name == nil) {
             if entry != nil {
                 Menu {
                     Button { editSheet = true } label: { Label("Edit", systemImage: "pencil") }

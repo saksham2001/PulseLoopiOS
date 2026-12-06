@@ -20,13 +20,13 @@ struct SettingsView: View {
     /// Provider-aware AI Coach summary. Local modes identify where inference runs; hosted
     /// providers show the selected model so stale settings cannot mislabel them as "Balanced".
     private var coachTrailing: String {
-        guard coachStore.settings.coachMasterEnabled else { return "Off" }
+        guard coachStore.settings.coachMasterEnabled else { return String(localized: "Off") }
         let settings = coachStore.settings
         switch settings.providerMode {
         case .offlineStub:
-            return "Offline"
+            return String(localized: "Offline")
         case .appleOnDevice:
-            return "Apple on-device"
+            return String(localized: "Apple on-device")
         case .userOpenAIKey:
             return CoachModel(rawValue: settings.model)?.label ?? settings.model
         case .userGeminiKey:
@@ -38,14 +38,14 @@ struct SettingsView: View {
         case .localOpenAICompat:
             // The model name is whatever the user's own server calls it, so there's no preset to
             // map. Blank is legitimate (llama.cpp ignores the field), hence the fallback.
-            return settings.resolvedLocalModel.isEmpty ? "Self-hosted" : settings.resolvedLocalModel
+            return settings.resolvedLocalModel.isEmpty ? String(localized: "Self-hosted") : settings.resolvedLocalModel
         case .backendProxy:
-            return "Backend proxy"
+            return String(localized: "Backend proxy")
         }
     }
 
     private var notificationsTrailing: String {
-        coachStore.settings.notificationsEnabled ? "On" : "Off"
+        coachStore.settings.notificationsEnabled ? String(localized: "On") : String(localized: "Off")
     }
 
     var body: some View {
@@ -125,7 +125,7 @@ struct SettingsView: View {
             // surface hides entirely while the master toggle is off.
             SettingsRowItem(
                 icon: "fork.knife", tint: PulseColors.calories, title: "Nutrition",
-                trailingValue: NutritionPrefsStore.shared.prefs.masterEnabled ? "On" : "Off"
+                trailingValue: NutritionPrefsStore.shared.prefs.masterEnabled ? String(localized: "On") : String(localized: "Off")
             ) {
                 path.append(AppRoute.settingsNutrition)
             }
