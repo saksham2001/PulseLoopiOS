@@ -152,6 +152,14 @@ struct SettingsView: View {
         rows.append(SettingsRowItem(icon: "figure.run", tint: Color(hex: "#FC4C02"), title: "Strava") {
             path.append(AppRoute.settingsStrava)
         })
+        rows.append(SettingsRowItem(
+            icon: "antenna.radiowaves.left.and.right",
+            tint: PulseColors.info,
+            title: "MQTT",
+            trailingValue: MqttPrefsStore.shared.prefs.enabled ? "On" : "Off"
+        ) {
+            path.append(AppRoute.settingsMqtt)
+        })
         rows.append(SettingsRowItem(icon: "lock.shield", tint: PulseColors.success, title: "Privacy & Data") {
             path.append(AppRoute.settingsPrivacyData)
         })

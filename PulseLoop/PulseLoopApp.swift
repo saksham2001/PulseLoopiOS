@@ -33,6 +33,8 @@ struct PulseLoopApp: App {
     private let healthSyncPublisher: HealthSyncPublisher
     /// Retained so it keeps pushing newly-finished workouts to Strava (automatic mode).
     private let stravaSyncPublisher: StravaSyncPublisher
+    /// Retained so it keeps publishing ring snapshots to a configured MQTT broker.
+    private let mqttSyncPublisher: MqttSyncPublisher
     /// Retained so the UNUserNotificationCenter delegate stays alive.
     private let notificationDelegate = CoachNotificationDelegate()
     /// Retained so a completed background sync can fire the due check-in on fresh data.
@@ -84,10 +86,11 @@ struct PulseLoopApp: App {
         let coordinator = RingSyncCoordinator(client: client, context: container.mainContext)
         client.onConnected = { [weak coordinator] in coordinator?.runStartupSequence() }
         let gps = GpsRouteRecorder()
+        let liveWorkoutManager = LiveWorkoutManager(coordinator: coordinator, gps: gps, context: container.mainContext)
         _bleClient = State(initialValue: client)
         _coordinator = State(initialValue: coordinator)
         _gpsRecorder = State(initialValue: gps)
-        _liveWorkout = State(initialValue: LiveWorkoutManager(coordinator: coordinator, gps: gps, context: container.mainContext))
+        _liveWorkout = State(initialValue: liveWorkoutManager)
 
         let subscriber = EventPersistenceSubscriber(context: container.mainContext)
         self.persistence = subscriber
@@ -101,6 +104,8 @@ struct PulseLoopApp: App {
         self.healthSyncPublisher = healthSyncPublisher
         let stravaSyncPublisher = StravaSyncPublisher(context: container.mainContext)
         self.stravaSyncPublisher = stravaSyncPublisher
+        let mqttSyncPublisher = MqttSyncPublisher(context: container.mainContext, liveWorkout: liveWorkoutManager)
+        self.mqttSyncPublisher = mqttSyncPublisher
         let mainContext = container.mainContext
         self.notificationDataTrigger = CoachNotificationDataTrigger {
             CoachNotificationService(modelContext: mainContext, coordinator: coordinator)
@@ -129,6 +134,7 @@ struct PulseLoopApp: App {
         widgetPublisher.start()
         healthSyncPublisher.start()
         stravaSyncPublisher.start()
+        mqttSyncPublisher.start()
         notificationDataTrigger.start()
 
         // Daily check-in notifications: route taps + register the background wake.
@@ -159,6 +165,7 @@ struct PulseLoopApp: App {
                 widgetPublisher.publish(reason: .scenePhase)
                 healthSyncPublisher.kick()
                 stravaSyncPublisher.kick()
+                mqttSyncPublisher.kick()
             }
             guard phase == .active else { return }
             // Refresh the learned resting-HR baseline on foreground (6h-throttled no-op usually).
