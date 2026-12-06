@@ -26,7 +26,7 @@ struct SettingsToggleRow: View {
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(PulseFont.subheadline)
                 .foregroundStyle(PulseColors.textPrimary)
         }
@@ -55,7 +55,7 @@ struct SettingsMenuRow<MenuContent: View>: View {
                 menuContent
             } label: {
                 HStack(spacing: 4) {
-                    Text(value)
+                    Text(LocalizedStringKey(value))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Image(systemName: "chevron.up.chevron.down")
@@ -87,7 +87,8 @@ struct SettingsGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let header {
-                Text(header.uppercased())
+                Text(LocalizedStringKey(header))
+                    .textCase(.uppercase)
                     .font(PulseFont.caption.weight(.semibold))
                     .tracking(0.8)
                     .foregroundStyle(PulseColors.textMuted)
@@ -102,7 +103,7 @@ struct SettingsGroup<Content: View>: View {
                 .background { Color.clear.pulseGlass(RoundedRectangle(cornerRadius: 18, style: .continuous)) }
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             if let footer {
-                Text(footer)
+                Text(LocalizedStringKey(footer))
                     .font(PulseFont.caption.weight(.regular))
                     .foregroundStyle(PulseColors.textMuted)
                     .padding(.horizontal, 16)
@@ -134,7 +135,7 @@ struct FormToggleRow: View {
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            Text(title).font(PulseFont.body).foregroundStyle(PulseColors.textPrimary)
+            Text(LocalizedStringKey(title)).font(PulseFont.body).foregroundStyle(PulseColors.textPrimary)
         }
         .tint(PulseColors.accent)
         .padding(.horizontal, 16)
@@ -149,7 +150,7 @@ struct FormValueRow<Trailing: View>: View {
 
     var body: some View {
         HStack {
-            Text(title).font(PulseFont.body).foregroundStyle(PulseColors.textPrimary)
+            Text(LocalizedStringKey(title)).font(PulseFont.body).foregroundStyle(PulseColors.textPrimary)
             Spacer()
             trailing
         }
@@ -172,7 +173,7 @@ struct FormMenuRow<MenuContent: View>: View {
                 menuContent
             } label: {
                 HStack(spacing: 4) {
-                    Text(value).lineLimit(1).truncationMode(.tail)
+                    Text(LocalizedStringKey(value)).lineLimit(1).truncationMode(.tail)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(PulseFont.caption2)
                         .imageScale(.small)
@@ -205,7 +206,7 @@ struct SettingsLabeledRow<Trailing: View>: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(PulseFont.subheadline)
                 .foregroundStyle(PulseColors.textPrimary)
             Spacer()

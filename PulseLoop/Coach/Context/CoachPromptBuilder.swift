@@ -84,7 +84,11 @@ enum CoachPromptBuilder {
     /// Developer message embedding the context packet + rolling summary. The budget
     /// only changes what the caller packed into `packet`; the message text is the
     /// same, minus the tool guidance the compact (tool-less) path can't use.
-    static func developerMessage(packet: CoachContextPacket, budget: CoachContextBudget = .full) -> String {
+    static func developerMessage(
+        packet: CoachContextPacket,
+        budget: CoachContextBudget = .full,
+        language: String? = CoachLanguage.languageName()
+    ) -> String {
         let json = encodePacket(packet)
         let summary = packet.conversationSummary ?? "(no prior summary)"
         let guidance = budget == .compact
@@ -93,6 +97,7 @@ enum CoachPromptBuilder {
         let nutrition = packet.nutrition == nil
             ? ""
             : "\n\n" + (budget == .compact ? nutritionAddendumCompact : nutritionAddendum)
+        let langInstruction = CoachLanguage.outputLanguageInstruction(language: language)
         return """
         Current context packet:
         \(json)
@@ -100,7 +105,7 @@ enum CoachPromptBuilder {
         Conversation summary:
         \(summary)
 
-        \(guidance)\(nutrition)
+        \(guidance)\(nutrition)\(langInstruction)
         """
     }
     // swiftlint:enable line_length

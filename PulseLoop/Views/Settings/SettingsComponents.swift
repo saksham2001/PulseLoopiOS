@@ -34,7 +34,7 @@ struct SettingsSection: View {
     var body: some View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .textCase(.uppercase)
                     .font(PulseFont.footnote.weight(.semibold))
                     .tracking(1.0)
@@ -93,7 +93,7 @@ struct SettingsRow: View {
                             .strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
                     )
 
-                Text(item.title)
+                Text(LocalizedStringKey(item.title))
                     .font(PulseFont.body)
                     .foregroundStyle(PulseColors.textPrimary)
 
@@ -115,8 +115,14 @@ struct SettingsRow: View {
             .contentShape(Rectangle()) // whole row is tappable, not just the icon/text/chevron
         }
         .buttonStyle(SettingsRowButtonStyle(position: position))
-        .accessibilityLabel(item.trailingValue.map { "\(item.title), \($0)" } ?? item.title)
-        .accessibilityHint(item.accessibilityHint ?? "Opens \(item.title)")
+        .accessibilityLabel({
+            let localizedTitle = String(localized: String.LocalizationValue(item.title))
+            return item.trailingValue.map { "\(localizedTitle), \($0)" } ?? localizedTitle
+        }())
+        .accessibilityHint(
+            item.accessibilityHint.map { String(localized: String.LocalizationValue($0)) }
+                ?? String(localized: "Opens \(String(localized: String.LocalizationValue(item.title)))")
+        )
     }
 }
 

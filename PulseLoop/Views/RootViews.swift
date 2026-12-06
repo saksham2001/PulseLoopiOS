@@ -296,8 +296,14 @@ struct MainTabView: View {
                 // Swipe-between-tabs is intentionally dropped (the stock bar can't swipe).
                 TabView(selection: $selected) {
                     ForEach(visibleTabs) { tab in
-                        Tab(tab.rawValue, systemImage: tab.symbol, value: tab) {
+                        Tab(value: tab) {
                             tabDestination(tab)
+                        } label: {
+                            Label {
+                                Text(LocalizedStringKey(tab.rawValue))
+                            } icon: {
+                                Image(systemName: tab.symbol)
+                            }
                         }
                     }
                 }
@@ -635,7 +641,7 @@ struct BottomNavBar: View {
                                         .matchedGeometryEffect(id: "tabLozenge", in: tabSelection)
                                 }
                             }
-                        Text(tab.rawValue)
+                        Text(LocalizedStringKey(tab.rawValue))
                             .font(PulseFont.micro)
                     }
                     .foregroundStyle(isSelected ? PulseColors.textPrimary : PulseColors.textMuted)

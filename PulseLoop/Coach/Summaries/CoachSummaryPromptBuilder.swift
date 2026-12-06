@@ -29,7 +29,12 @@ enum CoachSummaryPromptBuilder {
         """
     }
 
-    static func developerMessage(contextJSON: String, angle: String = "", recentTexts: [String] = []) -> String {
+    static func developerMessage(
+        contextJSON: String,
+        angle: String = "",
+        recentTexts: [String] = [],
+        language: String? = CoachLanguage.languageName()
+    ) -> String {
         var blocks = ["Data for this card:\n\(contextJSON)"]
         if !angle.isEmpty {
             blocks.append("Coaching angle for this check-in (take it unless the data makes it a poor fit): \(angle)")
@@ -40,5 +45,6 @@ enum CoachSummaryPromptBuilder {
         }
         blocks.append("Write the card now as {\"title\",\"body\",\"chips\"}.")
         return blocks.joined(separator: "\n\n")
+            + CoachLanguage.outputLanguageInstruction(what: "the card's title, body, and chips", language: language)
     }
 }
