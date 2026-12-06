@@ -67,9 +67,9 @@ final class ColmiDecoderTests: XCTestCase {
             ColmiPacket.frame([ColmiCommandID.syncActivity, 0x26, 0x07, 0x13, quarter,
                                0, 0, 0, 0, steps, 0, 0, 0])
         }
-        guard case let .activityBucket(ts6, s6, _) =
+        guard case let .activityBucket(ts6, s6, _, _) =
                 decoder.decodeHistory(frame(quarter: 6, steps: 100), day: now, calendar: calendar, now: now).first,
-              case let .activityBucket(ts7, s7, _) =
+              case let .activityBucket(ts7, s7, _, _) =
                 decoder.decodeHistory(frame(quarter: 7, steps: 200), day: now, calendar: calendar, now: now).first else {
             return XCTFail("expected activityBucket events")
         }
@@ -381,7 +381,7 @@ final class ColmiDecoderTests: XCTestCase {
             let events = decoder.decodeHistory(data, day: activityNow, calendar: calendar, now: activityNow)
             // Exactly one bucket, steps+distance only (no activityUpdate / calories).
             XCTAssertEqual(events.count, 1)
-            guard case let .activityBucket(_, steps, _) = events.first else {
+            guard case let .activityBucket(_, steps, _, _) = events.first else {
                 return XCTFail("expected activityBucket, got \(String(describing: events.first?.kind))")
             }
             totalSteps += steps
@@ -399,7 +399,7 @@ final class ColmiDecoderTests: XCTestCase {
             for hex in Self.realActivityBuckets {
                 guard let data = try? Data(hexString: hex) else { continue }
                 let events = decoder.decodeHistory(data, day: activityNow, calendar: calendar, now: activityNow)
-                if case let .activityBucket(ts, steps, dist) = events.first {
+                if case let .activityBucket(ts, steps, dist, _) = events.first {
                     ActivityService.applyActivityBucket(date: ts, steps: steps, distanceMeters: dist, context: context)
                 }
             }

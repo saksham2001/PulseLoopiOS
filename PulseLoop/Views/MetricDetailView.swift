@@ -18,6 +18,7 @@ struct MetricDetailView: View {
     @State private var secondary: [MetricSample] = []   // diastolic, for BP
     /// Observed so the detail chart/tiles re-fetch when a background sync lands while this is open.
     @State private var dataChange = PulseDataChange.shared
+    @State private var estimatedSpo2Timestamps: Set<TimeInterval> = []
 
     private var profile: UserPhysiologyProfile { UserPhysiologyProfile(profiles.first) }
     private var units: UnitsPreference { profiles.first?.units ?? .metric }
@@ -69,6 +70,9 @@ struct MetricDetailView: View {
                 chartSection
                 statTiles
                 legend
+                if metric != .bloodPressure, !primary.isEmpty {
+                    recentReadingsSection
+                }
                 explainer
                 if isEstimatedMetric { disclaimer }
             }
@@ -102,11 +106,21 @@ struct MetricDetailView: View {
         let chart = ChartSampleBuilder.from(dispPrimary)
         let baseline = baselineForChart
         VStack(alignment: .leading, spacing: 8) {
-            if !unitLabel.isEmpty {
-                Text(unitLabel)
-                    .font(PulseFont.caption.weight(.semibold))
-                    .foregroundStyle(PulseColors.textMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                if !unitLabel.isEmpty {
+                    Text(unitLabel)
+                        .font(PulseFont.caption.weight(.semibold))
+                        .foregroundStyle(PulseColors.textMuted)
+                }
+                Spacer()
+                if metric == .spo2, !estimatedSpo2Timestamps.isEmpty {
+                    Text("Estimated from HR")
+                        .font(PulseFont.caption2.weight(.semibold))
+                        .foregroundStyle(PulseColors.warning)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(PulseColors.warning.opacity(0.14), in: Capsule())
+                }
             }
             if chart.count < 2 {
                 Text("Not enough data for this period.")
@@ -231,6 +245,34 @@ struct MetricDetailView: View {
         .pulseGlass(RoundedRectangle(cornerRadius: PulseRadius.card, style: .continuous))
     }
 
+    private var recentReadingsSection: some View {
+        let recent = Array(primary.sorted { $0.timestamp > $1.timestamp }.prefix(20))
+        let showSeconds = metric == .heartRate && ReadingsTimeFormatter.hasSubMinuteReadings(recent.map(\.timestamp))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("RECENT READINGS")
+                .font(PulseFont.caption2.weight(.semibold))
+                .tracking(1.0)
+                .foregroundStyle(PulseColors.textMuted)
+            ForEach(recent.indices, id: \.self) { idx in
+                let sample = recent[idx]
+                HStack {
+                    Text(ReadingsTimeFormatter.readingTimestamp(sample.timestamp, showSeconds: showSeconds))
+                        .font(PulseFont.footnote)
+                        .foregroundStyle(PulseColors.textSecondary)
+                        .monospacedDigit()
+                    Spacer()
+                    Text("\(fmt(toDisplay(sample.value))) \(unitLabel)")
+                        .font(PulseFont.footnote.weight(.semibold))
+                        .foregroundStyle(PulseColors.textPrimary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .pulseGlass(RoundedRectangle(cornerRadius: PulseRadius.card, style: .continuous))
+    }
+
     private var explainer: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("WHAT THIS MEANS").font(PulseFont.caption2.weight(.semibold)).tracking(1.0).foregroundStyle(PulseColors.textMuted)
@@ -261,6 +303,13 @@ struct MetricDetailView: View {
         } else {
             primary = MetricsService.metricRange(metric: metric.metricKey, range: period.range, context: modelContext)
             secondary = []
+        }
+        if metric == .spo2 {
+            let now = Date()
+            let from = primary.first?.timestamp ?? now.addingTimeInterval(-86_400)
+            estimatedSpo2Timestamps = EstimatedSpo2.estimatedTimestamps(context: modelContext, from: from, to: now, now: now)
+        } else {
+            estimatedSpo2Timestamps = []
         }
     }
 
@@ -315,7 +364,7 @@ struct MetricDetailView: View {
     }
 
     private var isEstimatedMetric: Bool {
-        metric == .glucose
+        metric == .glucose || (metric == .spo2 && !estimatedSpo2Timestamps.isEmpty)
     }
 
     private var explainerText: String {
@@ -356,6 +405,9 @@ struct MetricDetailView: View {
         case .bloodPressure:
             return "Ring blood pressure is an estimate. Calibrate against a validated cuff in Settings → Calibration, "
                 + "and talk to a clinician about persistent high or low readings."
+        case .spo2:
+            return "This ring's hourly SpO₂ history varies in lockstep with heart rate rather than measuring blood oxygen "
+                + "directly. Spot SpO₂ measurements use the red LED sensor."
         default: return ""
         }
     }

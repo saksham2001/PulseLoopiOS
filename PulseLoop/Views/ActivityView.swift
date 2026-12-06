@@ -21,11 +21,19 @@ struct ActivityView: View {
     @State private var summary: TodaySummary?
     @State private var stale: [ActivitySession] = []
     @State private var caloriesAvailable = false
+    @State private var todayBuckets: [ActivityBucketSample] = []
+    @State private var stepSourcePrefs = StepSourcePrefsStore.shared
 
     private func reload() {
         summary = MetricsService.buildTodaySummary(context: modelContext)
         stale = ActivityRecorderService.recoverStaleSession(context: modelContext)
         caloriesAvailable = MetricsService.isVisible(.calories, context: modelContext)
+        let today = Calendar.current.startOfDay(for: Date())
+        let allBuckets = (try? modelContext.fetch(FetchDescriptor<ActivityBucketSample>(
+            predicate: #Predicate { $0.date == today },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        ))) ?? []
+        todayBuckets = allBuckets.filter { $0.steps > 0 }
     }
 
     var body: some View {
@@ -159,6 +167,10 @@ struct ActivityView: View {
                     .pulseGlass(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .buttonStyle(.plain)
+
+                if !todayBuckets.isEmpty {
+                    stepBreakdownCard
+                }
                 }   // if let summary
             }
             .padding(.horizontal, 16)
@@ -167,9 +179,21 @@ struct ActivityView: View {
             // cards blend/bleed into each other. Small button clusters keep their own containers.
         }
         .background(PulseColors.background)
-        .refreshable { await coordinator.pullToRefresh() }
+        .refreshable {
+            await coordinator.pullToRefresh()
+            if StepSourcePrefsStore.shared.source != .ring {
+                await PhoneStepManager.refreshToday(context: modelContext)
+            }
+        }
         .pulseScrollEdges()
-        .task(id: dataChange.token) { reload() }
+        .task(id: dataChange.token) {
+            reload()
+        }
+        .task(id: stepSourcePrefs.source) {
+            if stepSourcePrefs.source != .ring {
+                await PhoneStepManager.refreshToday(context: modelContext)
+            }
+        }
         .onChange(of: sessions.count) { _, _ in reload() }
         .sheet(isPresented: $goalsOpen) { GoalEditorSheet() }
         .sheet(isPresented: $historyOpen) {
@@ -181,6 +205,31 @@ struct ActivityView: View {
     }
 
     // MARK: data
+
+    private var stepBreakdownCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("STEP BREAKDOWN")
+                .font(PulseFont.caption2)
+                .tracking(1.4)
+                .foregroundStyle(PulseColors.textMuted)
+            ForEach(todayBuckets.prefix(12), id: \.startEpoch) { bucket in
+                HStack {
+                    Text(ReadingsTimeFormatter.bucketRange(timestamp: bucket.timestamp, durationMinutes: bucket.durationMinutes))
+                        .font(PulseFont.footnote)
+                        .foregroundStyle(PulseColors.textSecondary)
+                        .monospacedDigit()
+                    Spacer()
+                    Text("\(bucket.steps.formatted()) steps")
+                        .font(PulseFont.footnote.weight(.semibold))
+                        .foregroundStyle(PulseColors.textPrimary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .pulseGlass(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
 
     private func weeklyDays(summary: TodaySummary, stepGoal: Int, todayIndex: Int) -> [WeeklyDay] {
         let steps = summary.trends.steps7d.map(\.value)

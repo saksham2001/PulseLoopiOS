@@ -21,6 +21,7 @@ struct SleepView: View {
     /// True while a press-and-hold scrub is active on a hypnogram. Pauses this screen's scroll
     /// views (outer vertical + session carousel) so the scrub drag doesn't pan them.
     @State private var hypnogramScrubbing = false
+    @State private var editingSession: SleepSession?
 
     init() {
         let raw = UserDefaults.standard.string(forKey: "startSleepRange")
@@ -75,6 +76,9 @@ struct SleepView: View {
         .sensoryFeedback(.selection, trigger: dayOffset)
         .onChange(of: dayOffset) { _, newOffset in announceDay(newOffset) }
         .sheet(isPresented: $showDayPicker) { dayPickerSheet }
+        .sheet(item: $editingSession) { session in
+            SleepEditSheet(session: session)
+        }
         .task(id: "\(range.rawValue)-\(dayOffset)") {
             guard coachEnabled else { return }
             if range == .day {
@@ -156,6 +160,20 @@ struct SleepView: View {
             light: SleepFormat.duration(s.lightMinutes),
             awake: SleepFormat.duration(s.awakeMinutes)
         )
+        HStack {
+            Spacer()
+            Button {
+                editingSession = s.session
+            } label: {
+                Label("Edit sleep", systemImage: "pencil")
+                    .font(PulseFont.caption.weight(.semibold))
+                    .foregroundStyle(PulseColors.accent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .pulseGlass(Capsule(), interactive: true)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     /// Horizontal paged carousel across multiple sleep sessions in one day.
@@ -486,6 +504,99 @@ private struct VisualizationCard<Content: View>: View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(label).font(PulseFont.nano.weight(.regular)).foregroundStyle(PulseColors.textSecondary)
+        }
+    }
+}
+
+/// Sheet for adjusting bedtime / wake time (extending or trimming) or deleting a sleep session.
+private struct SleepEditSheet: View {
+    let session: SleepSession
+    let initialEndAt: Date?
+    let onDismiss: () -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var startAt: Date
+    @State private var endAt: Date
+    @State private var limitNotice: String?
+    @State private var confirmDelete = false
+
+    private let limits: SleepRecordExtension.EditLimits
+
+    init(session: SleepSession, initialEndAt: Date? = nil, onDismiss: @escaping () -> Void = {}) {
+        self.session = session
+        self.initialEndAt = initialEndAt
+        self.onDismiss = onDismiss
+        let computed = SleepRecordExtension.computeLimits(session: session, bedtimeEndAt: initialEndAt)
+        self.limits = computed
+        _startAt = State(initialValue: session.startAt)
+        let clampedEnd = initialEndAt.map { SleepRecordExtension.clampEndPick($0, limits: computed).at } ?? session.endAt
+        _endAt = State(initialValue: clampedEnd)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Sleep Window") {
+                    DatePicker("Bedtime", selection: $startAt, in: limits.earliestStart...limits.measuredEnd, displayedComponents: [.date, .hourAndMinute])
+                        .onChange(of: startAt) { _, newValue in
+                            let clamped = SleepRecordExtension.clampStartPick(newValue, limits: limits)
+                            if clamped.at != newValue { startAt = clamped.at }
+                            limitNotice = clamped.limit != nil ? "Adjusted to stay within allowed sleep bounds." : nil
+                        }
+                    DatePicker("Wake time", selection: $endAt, in: limits.measuredStart...limits.latestEnd, displayedComponents: [.date, .hourAndMinute])
+                        .onChange(of: endAt) { _, newValue in
+                            let clamped = SleepRecordExtension.clampEndPick(newValue, limits: limits)
+                            if clamped.at != newValue { endAt = clamped.at }
+                            limitNotice = clamped.limit != nil ? "Adjusted to stay within allowed sleep bounds." : nil
+                        }
+                    if let limitNotice {
+                        Text(limitNotice)
+                            .font(PulseFont.caption)
+                            .foregroundStyle(PulseColors.textMuted)
+                    }
+                }
+
+                Section {
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Text("Delete Sleep Record")
+                    }
+                }
+            }
+            .navigationTitle("Edit Sleep")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        onDismiss()
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        _ = SleepRecordExtension.applyEdit(
+                            session: session,
+                            newStartAt: startAt,
+                            newEndAt: endAt,
+                            context: modelContext
+                        )
+                        onDismiss()
+                        dismiss()
+                    }
+                    .disabled(endAt <= startAt)
+                }
+            }
+            .confirmationDialog("Delete this sleep record?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    SleepRecordExtension.deleteSession(session, context: modelContext)
+                    onDismiss()
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
         }
     }
 }

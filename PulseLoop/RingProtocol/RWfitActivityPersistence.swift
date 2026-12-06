@@ -29,14 +29,15 @@ final class RWfitActivityPersistence {
             row.source = "live"
             recordChange(row)
             return true
-        case let .activityBucket(timestamp, steps, distanceMeters):
+        case let .activityBucket(timestamp, steps, distanceMeters, durationMinutes):
             let epoch = Int(timestamp.timeIntervalSince1970)
             if let bucket = buckets.first(where: { $0.startEpoch == epoch }) {
                 bucket.steps = steps
                 bucket.distanceMeters = distanceMeters
+                if let durationMinutes { bucket.durationMinutes = durationMinutes }
                 bucket.updatedAt = Date()
             } else {
-                let bucket = ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters)
+                let bucket = ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, durationMinutes: durationMinutes)
                 context.insert(bucket)
                 buckets.append(bucket)
             }

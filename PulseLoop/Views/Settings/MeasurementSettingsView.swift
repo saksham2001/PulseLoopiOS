@@ -25,6 +25,7 @@ struct MeasurementSettingsView: View {
     @State private var temperatureEnabled = true
     @State private var loaded = false
     @State private var saveStatus: String?
+    @State private var stepSourcePrefs = StepSourcePrefsStore.shared
 
     private var capabilities: Set<WearableCapability> {
         MetricsService.activeCapabilities(context: modelContext, ble: ble)
@@ -35,6 +36,7 @@ struct MeasurementSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                stepSourceSection
                 if supportsInterval {
                     content
                 } else {
@@ -50,6 +52,26 @@ struct MeasurementSettingsView: View {
         .background(PulseColors.background)
         .pageChrome("Measurement")
         .onAppear(perform: loadIfNeeded)
+    }
+
+    private var stepSourceSection: some View {
+        SettingsGroup(
+            header: "Step source",
+            footer: "Choose whether daily steps come from your ring, your iPhone's motion coprocessor, or whichever is higher."
+        ) {
+            Picker("Step source", selection: $stepSourcePrefs.source) {
+                ForEach(StepSource.allCases) { source in
+                    Text(source.label).tag(source)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(12)
+            .onChange(of: stepSourcePrefs.source) { _, newSource in
+                if newSource != .ring {
+                    Task { await PhoneStepManager.refreshToday(context: modelContext) }
+                }
+            }
+        }
     }
 
     @ViewBuilder

@@ -649,6 +649,7 @@
 				INFOPLIST_FILE = PulseLoop/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "PulseLoop connects to your SMART_RING to sync activity, heart rate, SpO2, and sleep.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "PulseLoop uses motion activity to read your phone's step count when Phone is selected as your step source.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "PulseLoop connects to your SMART_RING to sync activity, heart rate, SpO2, and sleep.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "PulseLoop reads your Health profile (age, sex, height, weight) to personalize calorie and vitals insights.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "PulseLoop writes your ring's heart rate, blood oxygen, HRV, temperature, sleep, activity, and workouts to Apple Health — only for the data types you enable.";
@@ -691,6 +692,7 @@
 				INFOPLIST_FILE = PulseLoop/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "PulseLoop connects to your SMART_RING to sync activity, heart rate, SpO2, and sleep.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "PulseLoop uses motion activity to read your phone's step count when Phone is selected as your step source.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "PulseLoop connects to your SMART_RING to sync activity, heart rate, SpO2, and sleep.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "PulseLoop reads your Health profile (age, sex, height, weight) to personalize calorie and vitals insights.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "PulseLoop writes your ring's heart rate, blood oxygen, HRV, temperature, sleep, activity, and workouts to Apple Health — only for the data types you enable.";
