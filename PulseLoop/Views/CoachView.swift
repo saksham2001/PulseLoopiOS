@@ -66,7 +66,7 @@ struct CoachView: View {
 
     /// Messages for the currently selected conversation.
     private var messages: [CoachMessage] {
-        guard let id = activeConversationId else { return allMessages }
+        guard let id = activeConversationId else { return [] }
         return allMessages.filter { $0.conversationId == id }
     }
 
@@ -91,7 +91,7 @@ struct CoachView: View {
                                 onOpenMeal: { openMeal($0) }
                             ).id(message.id)
                         }
-                        if viewModel.isSending {
+                        if viewModel.isSending && viewModel.sendingConversationId == activeConversationId {
                             CoachTraceStrip(events: viewModel.traceEvents).id("trace")
                         }
                     }
@@ -103,7 +103,9 @@ struct CoachView: View {
                     if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
                 .onChange(of: viewModel.traceEvents.count) {
-                    withAnimation { proxy.scrollTo("trace", anchor: .bottom) }
+                    if viewModel.sendingConversationId == activeConversationId {
+                        withAnimation { proxy.scrollTo("trace", anchor: .bottom) }
+                    }
                 }
                 .scrollDismissesKeyboard(.immediately)
                 .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
@@ -160,9 +162,25 @@ struct CoachView: View {
             if id != nil { openRequestedConversation() }
         }
         .sheet(isPresented: $showHistory) {
-            CoachHistorySheet(conversations: conversations, activeId: activeConversationId) { id in
-                activeConversationId = id
-            }
+            CoachHistorySheet(
+                rows: CoachHistoryService.historyRows(conversations: conversations, messages: allMessages),
+                activeId: activeConversationId,
+                onSelect: { id in
+                    activeConversationId = id
+                },
+                onDelete: { id in
+                    viewModel.cancelTurnIfActive(for: id)
+                    CoachHistoryService.deleteConversation(id, context: modelContext)
+                    if activeConversationId == id {
+                        newConversation()
+                    }
+                },
+                onDeleteAll: {
+                    viewModel.cancelTurnIfActive(for: nil)
+                    CoachHistoryService.deleteAllConversations(context: modelContext)
+                    newConversation()
+                }
+            )
         }
         .sheet(isPresented: $showUsage) {
             CoachUsageSheet(
@@ -175,7 +193,7 @@ struct CoachView: View {
 
     /// The currently selected conversation object (for usage totals).
     private var activeConversation: CoachConversation? {
-        guard let id = activeConversationId else { return conversations.first }
+        guard let id = activeConversationId else { return nil }
         return conversations.first { $0.id == id }
     }
 
@@ -206,14 +224,17 @@ struct CoachView: View {
                     Image(systemName: "info.circle").font(PulseFont.body).foregroundStyle(PulseColors.textSecondary)
                         .frame(width: 36, height: 36).pulseGlass(Circle(), interactive: true)
                 }
+                .accessibilityLabel("Usage")
                 Button { newConversation() } label: {
                     Image(systemName: "plus").font(PulseFont.body).foregroundStyle(PulseColors.textSecondary)
                         .frame(width: 36, height: 36).pulseGlass(Circle(), interactive: true)
                 }
+                .accessibilityLabel("New conversation")
                 Button { composerFocused = false; showHistory = true } label: {
                     Image(systemName: "clock.arrow.circlepath").font(PulseFont.body).foregroundStyle(PulseColors.textSecondary)
                         .frame(width: 36, height: 36).pulseGlass(Circle(), interactive: true)
                 }
+                .accessibilityLabel("Conversation history")
             }
             .pulseGlassContainer(spacing: 8)
         }
@@ -328,28 +349,19 @@ struct CoachView: View {
         // Allow image-only sends: require either text or a staged image.
         guard !(trimmed.isEmpty && attachment == nil), !viewModel.isSending else { return }
         let conversationId = resolveConversationId()
-        // Title a fresh conversation from its opening message.
-        if let convo = conversations.first(where: { $0.id == conversationId }),
-           isDefaultTitle(convo.title),
-           !allMessages.contains(where: { $0.conversationId == conversationId }) {
-            let seed = trimmed.isEmpty ? "Photo" : String(trimmed.prefix(40))
-            convo.title = seed
-            try? modelContext.save()
-        }
         draft = ""
         stagedImage = nil
         stagedAttachment = nil
         composerFocused = false
         let attachments = attachment.map { [$0] } ?? []
-        Task { await viewModel.send(trimmed, conversationId: conversationId, context: modelContext, attachments: attachments, coordinator: coordinator) }
+        viewModel.startSend(trimmed, conversationId: conversationId, context: modelContext, attachments: attachments, coordinator: coordinator)
     }
 
-    /// The active conversation, creating one on first use.
+    /// The active conversation, creating one on first send if needed.
     private func resolveConversationId() -> UUID {
-        if let id = activeConversationId { return id }
-        if let existing = conversations.first {
-            activeConversationId = existing.id
-            return existing.id
+        if let id = activeConversationId,
+           conversations.contains(where: { $0.id == id }) {
+            return id
         }
         let conversation = CoachConversation(title: "New chat")
         modelContext.insert(conversation)
@@ -358,14 +370,11 @@ struct CoachView: View {
         return conversation.id
     }
 
-    private func isDefaultTitle(_ title: String) -> Bool {
-        title == "New chat" || title == "Today check-in"
-    }
-
     /// Open a specific conversation requested via deep-link (notification tap or
     /// a Today/Sleep summary-card tap).
     private func openRequestedConversation() {
-        if let id = nav.requestedConversationId {
+        if let id = nav.requestedConversationId,
+           conversations.contains(where: { $0.id == id }) {
             activeConversationId = id
         }
         nav.requestedConversationId = nil
@@ -373,19 +382,20 @@ struct CoachView: View {
 
     private func newConversation() {
         composerFocused = false
-        let conversation = CoachConversation(title: "New chat")
-        modelContext.insert(conversation)
-        try? modelContext.save()
-        activeConversationId = conversation.id
+        activeConversationId = nil
     }
 }
 
-/// Conversation history sheet — pick a past conversation to resume.
+/// Conversation history sheet — pick a past conversation to resume, swipe to delete, or clear all.
 struct CoachHistorySheet: View {
-    let conversations: [CoachConversation]
+    let rows: [CoachHistoryRow]
     let activeId: UUID?
     let onSelect: (UUID) -> Void
+    let onDelete: (UUID) -> Void
+    let onDeleteAll: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var pendingDeleteRow: CoachHistoryRow?
+    @State private var showDeleteAllConfirm = false
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -397,30 +407,39 @@ struct CoachHistorySheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if conversations.isEmpty {
+                if rows.isEmpty {
                     Text("No conversations yet.")
                         .font(PulseFont.subheadline.weight(.regular)).foregroundStyle(PulseColors.textMuted)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
-                        ForEach(conversations) { convo in
-                            Button { onSelect(convo.id); dismiss() } label: {
+                        ForEach(rows) { row in
+                            Button { onSelect(row.id); dismiss() } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(convo.title)
+                                        Text(row.title)
                                             .font(PulseFont.callout)
                                             .foregroundStyle(PulseColors.textPrimary)
-                                        Text(Self.dateFormatter.string(from: convo.updatedAt))
+                                            .lineLimit(2)
+                                        Text("\(Self.dateFormatter.string(from: row.updatedAt)) · \(row.messageCount) \(row.messageCount == 1 ? "message" : "messages")")
                                             .font(PulseFont.caption2.weight(.regular))
                                             .foregroundStyle(PulseColors.textMuted)
                                     }
                                     Spacer()
-                                    if convo.id == activeId {
-                                        Image(systemName: "checkmark").foregroundStyle(PulseColors.accent)
+                                    if row.id == activeId {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(PulseColors.accent)
+                                            .accessibilityHidden(true)
                                     }
                                 }
                             }
+                            .accessibilityAddTraits(row.id == activeId ? [.isSelected] : [])
                             .listRowBackground(PulseColors.card)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Delete", role: .destructive) {
+                                    pendingDeleteRow = row
+                                }
+                            }
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -430,7 +449,46 @@ struct CoachHistorySheet: View {
             .navigationTitle("Conversations")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if !rows.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Delete All", role: .destructive) {
+                            showDeleteAllConfirm = true
+                        }
+                        .foregroundStyle(PulseColors.danger)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+            }
+            .confirmationDialog(
+                "Delete conversation?",
+                isPresented: Binding(
+                    get: { pendingDeleteRow != nil },
+                    set: { if !$0 { pendingDeleteRow = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let target = pendingDeleteRow {
+                        onDelete(target.id)
+                    }
+                    pendingDeleteRow = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDeleteRow = nil }
+            } message: {
+                Text("This removes the conversation, its messages, and any attached photos.")
+            }
+            .confirmationDialog(
+                "Delete all conversations?",
+                isPresented: $showDeleteAllConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Delete All", role: .destructive) {
+                    onDeleteAll()
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This removes every conversation, its messages, and any attached photos.")
             }
         }
     }
