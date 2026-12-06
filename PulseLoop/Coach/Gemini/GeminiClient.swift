@@ -35,6 +35,33 @@ final class GeminiClient: ResponsesClient, @unchecked Sendable {
     // message so the schema turn can fill the response `sources` array.
     private var pendingSourcesNote: String?
 
+    private static let groundingRefusedLock = NSLock()
+    private nonisolated(unsafe) static var groundingRefusedKeys: Set<String> = []
+
+    private static let webSearchSkippedNote =
+        "Web search was not available for this answer " +
+        "(Google refused Search grounding for this API key; free-tier keys often can't use it). " +
+        "Answer from the health data alone, leave `sources` empty, and say briefly in " +
+        "`data_quality_note` that web search was skipped."
+
+    private static func isGroundingRefused(for apiKey: String) -> Bool {
+        groundingRefusedLock.lock()
+        defer { groundingRefusedLock.unlock() }
+        return groundingRefusedKeys.contains(apiKey)
+    }
+
+    private static func markGroundingRefused(for apiKey: String) {
+        groundingRefusedLock.lock()
+        defer { groundingRefusedLock.unlock() }
+        groundingRefusedKeys.insert(apiKey)
+    }
+
+    internal static func resetGroundingRefusedKeysForTesting() {
+        groundingRefusedLock.lock()
+        defer { groundingRefusedLock.unlock() }
+        groundingRefusedKeys.removeAll()
+    }
+
     init(apiKey: String, model: String = GeminiModel.default.rawValue, session: URLSession = .shared) {
         self.apiKey = apiKey
         self.model = model
@@ -67,6 +94,21 @@ final class GeminiClient: ResponsesClient, @unchecked Sendable {
         }
 
         let geminiBody = buildGeminiBody(tools: convertTools(tools), textFormat: textFormat, thinkingLevel: thinkingLevel)
+
+        let data: Data
+        do {
+            data = try await post(geminiBody)
+        } catch ResponsesError.http(let status, _) where status == 429 && isGroundingBody(geminiBody) {
+            let ungrounded = ungroundedRetryBody(textFormat: textFormat, thinkingLevel: thinkingLevel)
+            let retryData = try await post(ungrounded)
+            Self.markGroundingRefused(for: apiKey)
+            data = retryData
+        }
+
+        return try parseGeminiResponse(data)
+    }
+
+    private func post(_ geminiBody: [String: Any]) async throws -> Data {
         let geminiData = try JSONSerialization.data(withJSONObject: geminiBody)
 
         let urlStr = "\(baseURL)/\(model):generateContent?key=\(apiKey)"
@@ -92,8 +134,29 @@ final class GeminiClient: ResponsesClient, @unchecked Sendable {
             let body = String(data: data, encoding: .utf8) ?? ""
             throw ResponsesError.http(status: http.statusCode, body: body)
         }
+        return data
+    }
 
-        return try parseGeminiResponse(data)
+    private func isGroundingBody(_ body: [String: Any]) -> Bool {
+        guard let tools = body["tools"] as? [[String: Any]] else { return false }
+        return tools.contains { $0["google_search"] != nil }
+    }
+
+    private func ungroundedRetryBody(textFormat: [String: Any]?, thinkingLevel: String?) -> [String: Any] {
+        noteWebSearchSkipped()
+        return buildGeminiBody(tools: [], textFormat: textFormat, thinkingLevel: thinkingLevel)
+    }
+
+    private func noteWebSearchSkipped() {
+        let notePart: [String: Any] = ["text": Self.webSearchSkippedNote]
+        if var last = contents.last, (last["role"] as? String) == "user" {
+            var parts = last["parts"] as? [[String: Any]] ?? []
+            parts.append(notePart)
+            last["parts"] = parts
+            contents[contents.count - 1] = last
+        } else {
+            contents.append(["role": "user", "parts": [notePart]])
+        }
     }
 
     // MARK: - Conversation setup
@@ -288,10 +351,16 @@ final class GeminiClient: ResponsesClient, @unchecked Sendable {
         // and skip the schema. The grounded prose + cited sources land in history;
         // the orchestrator's subsequent tool-less repair turn then enforces the
         // coach_response schema (and can fill the `sources` array from them).
-        let groundingTurn = tools.isEmpty && webSearchRequested && !webSearchGrounded
+        var groundingTurn = tools.isEmpty && webSearchRequested && !webSearchGrounded
         if groundingTurn {
-            body["tools"] = [["google_search": [:]]]
             webSearchGrounded = true
+            if Self.isGroundingRefused(for: apiKey) {
+                groundingTurn = false
+                noteWebSearchSkipped()
+                body["contents"] = contents
+            } else {
+                body["tools"] = [["google_search": [:]]]
+            }
         }
 
         // Gemini rejects function declarations combined with a JSON response
