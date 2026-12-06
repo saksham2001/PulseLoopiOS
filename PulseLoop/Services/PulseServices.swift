@@ -40,10 +40,11 @@ enum MetricsService {
         let sleep = SleepService.latestSleep(context: context)
         let goals = goalsSummary(context: context)
         let profileValues = MetricsProfileValues(profile: ProfileRepository.profile(context: context))
+        let stepSource = StepSourcePrefsStore.shared.source
         let trends = TrendsSummary(
-            steps7d: alignedRows.map { DailyMetricPoint(date: $0.date, value: Double($0.steps)) },
+            steps7d: alignedRows.map { DailyMetricPoint(date: $0.date, value: Double(DisplaySteps.count(for: $0, source: stepSource) ?? 0)) },
             calories7d: alignedRows.map { DailyMetricPoint(date: $0.date, value: $0.effectiveCalories(profile: profileValues) ?? 0) },
-            distance7d: alignedRows.map { DailyMetricPoint(date: $0.date, value: $0.distanceMeters) },
+            distance7d: alignedRows.map { DailyMetricPoint(date: $0.date, value: DisplaySteps.distanceMeters(for: $0, source: stepSource) ?? 0) },
             hrSamples24h: hrSamplesDisplay,
             spo2Samples24h: spo2SamplesDisplay
         )
@@ -64,10 +65,10 @@ enum MetricsService {
         // stay nil and render "—". The goal ring keeps measuring the active-energy portion.
         return TodaySummary(
             date: today?.date ?? calendar.startOfDay(for: Date()),
-            steps: today?.steps,
+            steps: DisplaySteps.count(for: today, source: stepSource),
             calories: today?.effectiveCalories(profile: profileValues),
             activeCalories: today?.effectiveActiveCalories,
-            distanceMeters: today?.distanceMeters,
+            distanceMeters: DisplaySteps.distanceMeters(for: today, source: stepSource),
             activeMinutes: today?.activeMinutes,
             activeMinutesSource: today?.source ?? "none",
             latestHeartRate: valueIsFresh(hrFreshness) ? latestHR : nil,
@@ -287,10 +288,11 @@ enum MetricsService {
     }
 
     private static func value(row: ActivityDaily, metric: MetricKey, profile: MetricsProfileValues) -> Double {
+        let stepSource = StepSourcePrefsStore.shared.source
         switch metric {
-        case .steps: return Double(row.steps)
+        case .steps: return Double(DisplaySteps.count(for: row, source: stepSource) ?? 0)
         case .calories: return row.effectiveCalories(profile: profile) ?? 0
-        case .distance: return row.distanceMeters
+        case .distance: return DisplaySteps.distanceMeters(for: row, source: stepSource) ?? 0
         case .activeMinutes: return Double(row.activeMinutes)
         default: return 0
         }
@@ -755,7 +757,7 @@ enum ActivityService {
     /// day. This is the GadgetBridge model and fixes daily totals drifting upward across repeated syncs.
     /// Calories are intentionally not summed (the ring's calorie field is unverified).
     @discardableResult
-    static func applyActivityBucket(date timestamp: Date, steps: Int, distanceMeters: Double, syncedAt: Date = Date(), context: ModelContext) -> ActivityDaily {
+    static func applyActivityBucket(date timestamp: Date, steps: Int, distanceMeters: Double, durationMinutes: Int? = nil, syncedAt: Date = Date(), context: ModelContext) -> ActivityDaily {
         let dayStart = Calendar.current.startOfDay(for: timestamp)
         let epoch = Int(timestamp.timeIntervalSince1970)
 
@@ -765,9 +767,10 @@ enum ActivityService {
         )))?.first {
             existing.steps = steps
             existing.distanceMeters = distanceMeters
+            if let durationMinutes { existing.durationMinutes = durationMinutes }
             existing.updatedAt = Date()
         } else {
-            context.insert(ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, source: ringHistorySource))
+            context.insert(ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, source: ringHistorySource, durationMinutes: durationMinutes))
         }
         // Persist the upsert so the recompute fetch below reliably sees it (SwiftData fetches don't
         // always include pending inserts).

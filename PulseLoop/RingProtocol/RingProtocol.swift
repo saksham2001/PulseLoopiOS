@@ -148,7 +148,7 @@ enum RingDecodedEvent: Sendable {
     /// One intraday activity bucket (e.g. a Colmi quarter-hour history sample). Unlike the cumulative
     /// `activityUpdate`, buckets are *summed* into the day — so live vs. history aggregate correctly.
     /// Calories are intentionally omitted (the ring's calorie field is unverified).
-    case activityBucket(timestamp: Date, steps: Int, distanceMeters: Double)
+    case activityBucket(timestamp: Date, steps: Int, distanceMeters: Double, durationMinutes: Int? = nil)
     case heartRateSample(bpm: Int, timestamp: Date)
     case heartRateComplete(timestamp: Date)
     case spo2Progress(percent: Int?, timestamp: Date)
@@ -282,7 +282,7 @@ enum RingDecodedEvent: Sendable {
         switch self {
         case let .activityUpdate(_, steps, distanceMeters, calories):
             return #"{"steps":\#(steps),"distance_m":\#(Int(distanceMeters)),"calories":\#(Int(calories))}"#
-        case let .activityBucket(_, steps, distanceMeters):
+        case let .activityBucket(_, steps, distanceMeters, _):
             return #"{"steps":\#(steps),"distance_m":\#(Int(distanceMeters))}"#
         case let .heartRateSample(bpm, _):
             return #"{"bpm":\#(bpm)}"#
@@ -389,7 +389,7 @@ struct RingDecoder {
         guard bytes.count >= 20 else { return nil }
         let steps = bytes[5..<20].reduce(0) { $0 + Int($1) }
         guard steps > 0 else { return nil }
-        return .activityBucket(timestamp: ringDate(u32le(bytes, 1)), steps: steps, distanceMeters: 0)
+        return .activityBucket(timestamp: ringDate(u32le(bytes, 1)), steps: steps, distanceMeters: 0, durationMinutes: 15)
     }
 
     /// Decode a 0x16 `0xA0` data block: base timestamp at [2..5] (LE u32), then two consecutive

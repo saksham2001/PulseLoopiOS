@@ -192,6 +192,8 @@ nonisolated struct ArchiveActivityDaily: Codable, Sendable {
     var syncedAt: Date?
     var createdAt: Date
     var updatedAt: Date
+    var phoneSteps: Int?
+    var phoneDistanceMeters: Double?
 
     @MainActor init(_ m: ActivityDaily) {
         id = m.id
@@ -204,6 +206,8 @@ nonisolated struct ArchiveActivityDaily: Codable, Sendable {
         syncedAt = m.syncedAt
         createdAt = m.createdAt
         updatedAt = m.updatedAt
+        phoneSteps = m.phoneSteps
+        phoneDistanceMeters = m.phoneDistanceMeters
     }
 
     @MainActor func insert(into context: ModelContext) {
@@ -218,6 +222,8 @@ nonisolated struct ArchiveActivityDaily: Codable, Sendable {
         m.syncedAt = syncedAt
         m.createdAt = createdAt
         m.updatedAt = updatedAt
+        m.phoneSteps = phoneSteps
+        m.phoneDistanceMeters = phoneDistanceMeters
         context.insert(m)
     }
 }
@@ -291,6 +297,7 @@ nonisolated struct ArchiveSleepSession: Codable, Sendable {
     var syncedAt: Date?
     var createdAt: Date
     var updatedAt: Date
+    var isManuallyEdited: Bool?
 
     @MainActor init(_ m: SleepSession) {
         id = m.id
@@ -302,10 +309,11 @@ nonisolated struct ArchiveSleepSession: Codable, Sendable {
         syncedAt = m.syncedAt
         createdAt = m.createdAt
         updatedAt = m.updatedAt
+        isManuallyEdited = m.isManuallyEdited
     }
 
     @MainActor func insert(into context: ModelContext) {
-        let m = SleepSession(date: date, startAt: startAt, endAt: endAt, totalMinutes: totalMinutes, score: score, syncedAt: syncedAt)
+        let m = SleepSession(date: date, startAt: startAt, endAt: endAt, totalMinutes: totalMinutes, score: score, syncedAt: syncedAt, isManuallyEdited: isManuallyEdited ?? false)
         m.id = id
         m.date = date   // init re-derives startOfDay in the local timezone; restore the exact value
         m.createdAt = createdAt
@@ -667,6 +675,7 @@ nonisolated struct ArchiveActivityBucketSample: Codable, Sendable {
     var distanceMeters: Double
     var source: String
     var updatedAt: Date
+    var durationMinutes: Int?
 
     @MainActor init(_ m: ActivityBucketSample) {
         startEpoch = m.startEpoch
@@ -676,10 +685,11 @@ nonisolated struct ArchiveActivityBucketSample: Codable, Sendable {
         distanceMeters = m.distanceMeters
         source = m.source
         updatedAt = m.updatedAt
+        durationMinutes = m.durationMinutes
     }
 
     @MainActor func insert(into context: ModelContext) {
-        let m = ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, source: source)
+        let m = ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, source: source, durationMinutes: durationMinutes)
         // The init re-derives startEpoch/date from the local timezone; restore the exact stored
         // values — startEpoch is the unique upsert key.
         m.startEpoch = startEpoch

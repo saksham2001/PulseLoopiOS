@@ -143,7 +143,7 @@ final class LuckRingDecoderTests: XCTestCase {
         let record = cat(LuckRingBytes.le32(base), LuckRingBytes.le32(1234),
                          le24(5000), [0], le24(300), [0], le24(600), [0])
         let events = decoder.decode(frame(5, envelope(items: 1, records: [record])))
-        guard case let .activityBucket(ts, steps, distance) = events.first else {
+        guard case let .activityBucket(ts, steps, distance, _) = events.first else {
             return XCTFail("expected activityBucket, got \(events)")
         }
         XCTAssertEqual(ts, baseDate)

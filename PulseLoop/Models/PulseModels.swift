@@ -177,14 +177,18 @@ final class ActivityDaily {
     var distanceMeters: Double
     var activeMinutes: Int
     var source: String
-    var syncedAt: Date?
-    var createdAt: Date
-    var updatedAt: Date
+    var syncedAt: Date? = nil
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     /// On-device NET active-energy estimate (workouts + HR segments + step cadence), written by
     /// `DailyCalorieEstimator`. Device-reported `calories` always wins at read time; the displayed
     /// total adds the BMR baseline at read. Optional/defaulted for additive lightweight migration —
     /// same pattern as `UserProfile`'s physiology fields.
     var estimatedActiveCalories: Double? = nil
+    /// Phone pedometer (CMPedometer) step count & distance for the day, kept separate from ring
+    /// `steps` so switching Step Source never clobbers ring data.
+    var phoneSteps: Int? = nil
+    var phoneDistanceMeters: Double? = nil
 
     init(
         id: UUID = UUID(),
@@ -280,7 +284,10 @@ final class SleepSession {
     var syncedAt: Date?
     var createdAt: Date
     var updatedAt: Date
-    
+    /// True after the user manually adjusts bedtime/wake bounds so ring re-syncs do not overwrite
+    /// the edited session.
+    var isManuallyEdited: Bool = false
+
     init(
         id: UUID = UUID(),
         date: Date,
@@ -288,7 +295,8 @@ final class SleepSession {
         endAt: Date,
         totalMinutes: Int,
         score: Int? = nil,
-        syncedAt: Date? = nil
+        syncedAt: Date? = nil,
+        isManuallyEdited: Bool = false
     ) {
         self.id = id
         self.date = Calendar.current.startOfDay(for: date)
@@ -299,6 +307,7 @@ final class SleepSession {
         self.syncedAt = syncedAt
         self.createdAt = Date()
         self.updatedAt = Date()
+        self.isManuallyEdited = isManuallyEdited
     }
 }
 
@@ -682,8 +691,10 @@ final class ActivityBucketSample {
     var distanceMeters: Double
     var source: String
     var updatedAt: Date
+    /// Bucket span in minutes (e.g. 15 for Colmi/YCBT, 1 for JRing), nil when unknown.
+    var durationMinutes: Int? = nil
 
-    init(timestamp: Date, steps: Int, distanceMeters: Double, source: String = "ring_history") {
+    init(timestamp: Date, steps: Int, distanceMeters: Double, source: String = "ring_history", durationMinutes: Int? = nil) {
         self.startEpoch = Int(timestamp.timeIntervalSince1970)
         self.date = Calendar.current.startOfDay(for: timestamp)
         self.timestamp = timestamp
@@ -691,6 +702,7 @@ final class ActivityBucketSample {
         self.distanceMeters = distanceMeters
         self.source = source
         self.updatedAt = Date()
+        self.durationMinutes = durationMinutes
     }
 }
 

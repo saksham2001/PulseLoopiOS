@@ -337,7 +337,7 @@ final class RingDecoderTests: XCTestCase {
         for i in 5..<20 { bytes[i] = UInt8(i) }          // 5 + 6 + … + 19 = 180 steps
         let events = decoder.decodeAll(Data(bytes))
         XCTAssertEqual(events.count, 2)
-        guard case let .activityBucket(ts, steps, distance) = events.first else {
+        guard case let .activityBucket(ts, steps, distance, _) = events.first else {
             return XCTFail("expected activityBucket, got \(events.first?.kind ?? "nil")")
         }
         XCTAssertEqual(ts.timeIntervalSince1970, TimeInterval(base))

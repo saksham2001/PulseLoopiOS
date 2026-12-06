@@ -26,7 +26,7 @@ enum PulseEvent: Sendable {
     case derivedUpdate(kind: String, entityType: String, entityId: String, payloadJSON: String?)
     case activityUpdate(timestamp: Date, steps: Int, distanceMeters: Double, calories: Double)
     /// One intraday activity bucket (summed into its day, not ratcheted). Calories omitted.
-    case activityBucket(timestamp: Date, steps: Int, distanceMeters: Double)
+    case activityBucket(timestamp: Date, steps: Int, distanceMeters: Double, durationMinutes: Int? = nil)
     /// Emitted when a fresh ring history sync begins, so persistence zeroes the days about to be
     /// re-summed from buckets — keeps re-syncs idempotent (cleared data can't come back inflated).
     case activitySyncReset(sinceDaysAgo: Int)
@@ -391,10 +391,10 @@ final class EventPersistenceSubscriber {
             if calories <= 0 {
                 DailyCalorieEstimator.recomputeThrottled(day: timestamp, context: context)
             }
-        case let .activityBucket(timestamp, steps, distanceMeters):
+        case let .activityBucket(timestamp, steps, distanceMeters, durationMinutes):
             // Per-quarter-hour ring history: upserted by timestamp + the day total recomputed as the
             // sum of distinct buckets, so re-syncs are idempotent (no drift). Calories omitted.
-            ActivityService.applyActivityBucket(date: timestamp, steps: steps, distanceMeters: distanceMeters, context: context)
+            ActivityService.applyActivityBucket(date: timestamp, steps: steps, distanceMeters: distanceMeters, durationMinutes: durationMinutes, context: context)
         case .activitySyncReset:
             // No longer needed — bucket upsert-by-timestamp makes re-syncs idempotent on its own.
             // Kept as a no-op so the (still-published) event doesn't fall through to `unknown`.
@@ -589,6 +589,12 @@ final class EventPersistenceSubscriber {
         // (main night vs. naps separated by a >= 60 min gap) and recomputes each session's bounds.
         let allSessions = sessions ?? ((try? context.fetch(FetchDescriptor<SleepSession>())) ?? [])
         let daySessions = allSessions.filter { calendar.isDate($0.date, inSameDayAs: dateKey) }
+        // Protect user-edited sleep bounds from being overwritten on ring re-sync, without blocking
+        // other distinct sessions on the same waking day (e.g. an afternoon nap).
+        let incomingEnd = start.addingTimeInterval(Double(stages.count) * 60)
+        if daySessions.contains(where: { $0.isManuallyEdited && $0.startAt < incomingEnd && $0.endAt > start }) {
+            return
+        }
         let container = daySessions.min { $0.startAt < $1.startAt }
             ?? {
                 let new = SleepSession(date: dateKey, startAt: start, endAt: start, totalMinutes: 0, syncedAt: Date())

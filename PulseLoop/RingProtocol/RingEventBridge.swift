@@ -57,7 +57,7 @@ enum RingEventBridge {
                 ? [.activityUpdate(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, calories: calories)]
                 : []
 
-        case let .activityBucket(timestamp, steps, distanceMeters):
+        case let .activityBucket(timestamp, steps, distanceMeters, durationMinutes):
             // Guard against a misframed history packet painting a wild total: a single 15-min bucket
             // can't realistically exceed these. Drop the bucket if it does.
             //
@@ -67,7 +67,7 @@ enum RingEventBridge {
             // sync, so it never ages out. (A no-op for Colmi, whose decoder pre-gates the same window.)
             guard (0...maxBucketSteps).contains(steps), (0...maxBucketDistance).contains(distanceMeters),
                   isPlausibleActivityTimestamp(timestamp, now: now) else { return [] }
-            return [.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters)]
+            return [.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, durationMinutes: durationMinutes)]
 
         case let .heartRateSample(bpm, timestamp):
             guard hrRange.contains(bpm) else { return [] }

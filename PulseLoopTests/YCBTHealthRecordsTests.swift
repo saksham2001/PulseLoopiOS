@@ -243,7 +243,7 @@ final class YCBTHealthRecordsTests: XCTestCase {
     func testSportRecordsDecodeToActivityBuckets() {
         let events = YCBTHealthRecords.sport(bytes("1cf0de31a0f3de318002e00119001afede319e01df31000000000000"))
         XCTAssertEqual(events.count, 1, "the all-zero record is not a bucket")
-        guard case let .activityBucket(timestamp, steps, distance) = events.first else {
+        guard case let .activityBucket(timestamp, steps, distance, _) = events.first else {
             return XCTFail("expected an activityBucket, got \(events)")
         }
         XCTAssertEqual(timestamp, YCBTBytes.date(836_694_044), "the bucket is stamped with the record's start")

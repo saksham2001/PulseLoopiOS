@@ -63,7 +63,7 @@ enum YCBTHealthRecords {
             let distance = YCBTBytes.u16(r, 10)
             guard steps > 0 || distance > 0 else { return nil }
             return .activityBucket(timestamp: YCBTBytes.date(YCBTBytes.u32(r, 0)),
-                                   steps: steps, distanceMeters: Double(distance))
+                                   steps: steps, distanceMeters: Double(distance), durationMinutes: 30)
         }
     }
 

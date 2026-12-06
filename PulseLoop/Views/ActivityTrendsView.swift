@@ -114,10 +114,11 @@ struct ActivityTrendsView: View {
 
     /// The stored daily value for a metric (mirrors the private mapping in `MetricsService`).
     private func rowValue(_ row: ActivityDaily, metric: MetricKey) -> Double {
+        let stepSource = StepSourcePrefsStore.shared.source
         switch metric {
-        case .steps: return Double(row.steps)
+        case .steps: return Double(DisplaySteps.count(for: row, source: stepSource) ?? 0)
         case .calories: return row.calories
-        case .distance: return row.distanceMeters
+        case .distance: return DisplaySteps.distanceMeters(for: row, source: stepSource) ?? 0
         case .activeMinutes: return Double(row.activeMinutes)
         default: return 0
         }

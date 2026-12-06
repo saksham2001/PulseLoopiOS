@@ -232,7 +232,7 @@ struct ColmiDecoder {
 
         let steps = ColmiBytes.u16(v[9], v[10])
         let distance = Double(ColmiBytes.u16(v[11], v[12]))
-        return [.activityBucket(timestamp: ts, steps: steps, distanceMeters: distance)]
+        return [.activityBucket(timestamp: ts, steps: steps, distanceMeters: distance, durationMinutes: 15)]
     }
 
     // MARK: Big-data (V2) — called by the driver after reassembly

@@ -416,7 +416,7 @@ struct RWfitDecoder {
             let distanceMeters = Double(RWfitBytes.u32BE(payload, offset + 12)) / 10
             offset += 16
             if steps > 0 {
-                events.append(.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters))
+                events.append(.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, durationMinutes: 60))
             }
         }
         return events.isEmpty ? [.commandAck(commandId: RWfitJLDataType.steps)] : events
