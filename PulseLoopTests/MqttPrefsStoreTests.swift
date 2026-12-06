@@ -3,6 +3,7 @@ import XCTest
 
 private final class InMemoryMqttPasswordStore: MqttPasswordStoring, @unchecked Sendable {
     private var stored = ""
+    deinit {}
     func read() -> String { stored }
     func save(_ password: String) { stored = password }
 }

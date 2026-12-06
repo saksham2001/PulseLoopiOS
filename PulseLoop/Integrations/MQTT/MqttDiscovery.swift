@@ -216,11 +216,18 @@ nonisolated enum MqttDiscovery {
 
     static func sensorsFor(device: MqttDeviceInfo, snapshot: MqttDataSnapshot) -> [MqttSensorDescriptor] {
         let caps = device.capabilities
-        var sensors: [MqttSensorDescriptor] = []
+        return coreVitalSensors(caps: caps, snapshot: snapshot)
+            + activitySensors(caps: caps)
+            + sleepSensors(caps: caps)
+            + extendedVitalSensors(caps: caps, snapshot: snapshot)
+            + workoutAndDiagnosticSensors(caps: caps, snapshot: snapshot)
+    }
 
-        let workoutRelevant = caps.contains(.heartRate) ||
-            snapshot.workoutActive ||
-            snapshot.workoutType != nil
+    private static func coreVitalSensors(
+        caps: Set<WearableCapability>,
+        snapshot: MqttDataSnapshot
+    ) -> [MqttSensorDescriptor] {
+        var sensors: [MqttSensorDescriptor] = []
 
         if caps.contains(.battery) {
             sensors.append(MqttSensorDescriptor(
@@ -243,18 +250,16 @@ nonisolated enum MqttDiscovery {
                 stateClass: "measurement",
                 icon: "mdi:heart-pulse"
             ))
-        }
-
-        if (caps.contains(.heartRate) || caps.contains(.manualHeartRate)),
-           snapshot.restingHeartRateBpm != nil {
-            sensors.append(MqttSensorDescriptor(
-                key: "resting_heart_rate",
-                name: "Resting Heart Rate",
-                jsonField: "resting_heart_rate",
-                unit: "bpm",
-                stateClass: "measurement",
-                icon: "mdi:heart-outline"
-            ))
+            if snapshot.restingHeartRateBpm != nil {
+                sensors.append(MqttSensorDescriptor(
+                    key: "resting_heart_rate",
+                    name: "Resting Heart Rate",
+                    jsonField: "resting_heart_rate",
+                    unit: "bpm",
+                    stateClass: "measurement",
+                    icon: "mdi:heart-outline"
+                ))
+            }
         }
 
         if caps.contains(.spo2) || caps.contains(.spo2History) || caps.contains(.manualSpo2) {
@@ -304,16 +309,21 @@ nonisolated enum MqttDiscovery {
             ))
         }
 
-        if caps.contains(.steps) {
-            sensors.append(MqttSensorDescriptor(
+        return sensors
+    }
+
+    private static func activitySensors(caps: Set<WearableCapability>) -> [MqttSensorDescriptor] {
+        guard caps.contains(.steps) else { return [] }
+        return [
+            MqttSensorDescriptor(
                 key: "steps",
                 name: "Steps",
                 jsonField: "steps",
                 unit: "steps",
                 stateClass: "total_increasing",
                 icon: "mdi:walk"
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "calories",
                 name: "Calories",
                 jsonField: "calories",
@@ -321,8 +331,8 @@ nonisolated enum MqttDiscovery {
                 stateClass: "total_increasing",
                 icon: "mdi:fire",
                 suggestedDisplayPrecision: 0
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "distance",
                 name: "Distance",
                 jsonField: "distance",
@@ -330,8 +340,8 @@ nonisolated enum MqttDiscovery {
                 deviceClass: "distance",
                 stateClass: "total_increasing",
                 icon: "mdi:map-marker-distance"
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "active_minutes",
                 name: "Active Minutes",
                 jsonField: "active_minutes",
@@ -339,11 +349,14 @@ nonisolated enum MqttDiscovery {
                 deviceClass: "duration",
                 stateClass: "total_increasing",
                 icon: "mdi:run"
-            ))
-        }
+            )
+        ]
+    }
 
-        if caps.contains(.sleep) {
-            sensors.append(MqttSensorDescriptor(
+    private static func sleepSensors(caps: Set<WearableCapability>) -> [MqttSensorDescriptor] {
+        guard caps.contains(.sleep) else { return [] }
+        var sensors = [
+            MqttSensorDescriptor(
                 key: "sleep_duration",
                 name: "Sleep Duration",
                 jsonField: "sleep_duration",
@@ -351,15 +364,15 @@ nonisolated enum MqttDiscovery {
                 deviceClass: "duration",
                 stateClass: "measurement",
                 icon: "mdi:sleep"
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "sleep_score",
                 name: "Sleep Score",
                 jsonField: "sleep_score",
                 stateClass: "measurement",
                 icon: "mdi:star-circle-outline"
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "sleep_deep",
                 name: "Deep Sleep",
                 jsonField: "sleep_deep",
@@ -367,8 +380,8 @@ nonisolated enum MqttDiscovery {
                 deviceClass: "duration",
                 stateClass: "measurement",
                 icon: "mdi:power-sleep"
-            ))
-            sensors.append(MqttSensorDescriptor(
+            ),
+            MqttSensorDescriptor(
                 key: "sleep_light",
                 name: "Light Sleep",
                 jsonField: "sleep_light",
@@ -376,28 +389,36 @@ nonisolated enum MqttDiscovery {
                 deviceClass: "duration",
                 stateClass: "measurement",
                 icon: "mdi:weather-night"
-            ))
-            if caps.contains(.remSleep) {
-                sensors.append(MqttSensorDescriptor(
-                    key: "sleep_rem",
-                    name: "REM Sleep",
-                    jsonField: "sleep_rem",
-                    unit: "min",
-                    deviceClass: "duration",
-                    stateClass: "measurement",
-                    icon: "mdi:eye-outline"
-                ))
-            }
+            )
+        ]
+        if caps.contains(.remSleep) {
             sensors.append(MqttSensorDescriptor(
-                key: "sleep_awake",
-                name: "Awake Sleep",
-                jsonField: "sleep_awake",
+                key: "sleep_rem",
+                name: "REM Sleep",
+                jsonField: "sleep_rem",
                 unit: "min",
                 deviceClass: "duration",
                 stateClass: "measurement",
-                icon: "mdi:sleep-off"
+                icon: "mdi:eye-outline"
             ))
         }
+        sensors.append(MqttSensorDescriptor(
+            key: "sleep_awake",
+            name: "Awake Sleep",
+            jsonField: "sleep_awake",
+            unit: "min",
+            deviceClass: "duration",
+            stateClass: "measurement",
+            icon: "mdi:sleep-off"
+        ))
+        return sensors
+    }
+
+    private static func extendedVitalSensors(
+        caps: Set<WearableCapability>,
+        snapshot: MqttDataSnapshot
+    ) -> [MqttSensorDescriptor] {
+        var sensors: [MqttSensorDescriptor] = []
 
         if caps.contains(.bloodPressure) || caps.contains(.manualBloodPressure) {
             sensors.append(MqttSensorDescriptor(
@@ -453,6 +474,18 @@ nonisolated enum MqttDiscovery {
                 suggestedDisplayPrecision: 1
             ))
         }
+
+        return sensors
+    }
+
+    private static func workoutAndDiagnosticSensors(
+        caps: Set<WearableCapability>,
+        snapshot: MqttDataSnapshot
+    ) -> [MqttSensorDescriptor] {
+        var sensors: [MqttSensorDescriptor] = []
+        let workoutRelevant = caps.contains(.heartRate) ||
+            snapshot.workoutActive ||
+            snapshot.workoutType != nil
 
         if workoutRelevant {
             sensors.append(MqttSensorDescriptor(
@@ -574,34 +607,37 @@ nonisolated enum MqttDiscovery {
     static func buildStateJson(snapshot: MqttDataSnapshot, activeSensors: [MqttSensorDescriptor]) -> String {
         let activeFields = Set(activeSensors.map(\.jsonField))
         var dict: [String: Any] = [:]
-
-        if activeFields.contains("battery"), let v = snapshot.batteryPercent { dict["battery"] = v }
-        if activeFields.contains("heart_rate"), let v = snapshot.heartRateBpm { dict["heart_rate"] = v }
-        if activeFields.contains("resting_heart_rate"), let v = snapshot.restingHeartRateBpm { dict["resting_heart_rate"] = v }
-        if activeFields.contains("spo2"), let v = snapshot.spo2Percent { dict["spo2"] = v }
-        if activeFields.contains("hrv"), let v = snapshot.hrvMs { dict["hrv"] = v }
-        if activeFields.contains("stress"), let v = snapshot.stressScore { dict["stress"] = v }
-        if activeFields.contains("temperature"), let v = snapshot.temperatureCelsius { dict["temperature"] = v }
-        if activeFields.contains("steps"), let v = snapshot.steps { dict["steps"] = v }
-        if activeFields.contains("calories"), let v = snapshot.caloriesKcal { dict["calories"] = v }
-        if activeFields.contains("distance"), let v = snapshot.distanceMeters { dict["distance"] = v }
-        if activeFields.contains("active_minutes"), let v = snapshot.activeMinutes { dict["active_minutes"] = v }
-        if activeFields.contains("sleep_duration"), let v = snapshot.sleepTotalMinutes { dict["sleep_duration"] = v }
-        if activeFields.contains("sleep_score"), let v = snapshot.sleepScore { dict["sleep_score"] = v }
-        if activeFields.contains("sleep_deep"), let v = snapshot.sleepDeepMinutes { dict["sleep_deep"] = v }
-        if activeFields.contains("sleep_light"), let v = snapshot.sleepLightMinutes { dict["sleep_light"] = v }
-        if activeFields.contains("sleep_rem"), let v = snapshot.sleepRemMinutes { dict["sleep_rem"] = v }
-        if activeFields.contains("sleep_awake"), let v = snapshot.sleepAwakeMinutes { dict["sleep_awake"] = v }
-        if activeFields.contains("blood_pressure_systolic"), let v = snapshot.bpSystolicMmhg { dict["blood_pressure_systolic"] = v }
-        if activeFields.contains("blood_pressure_diastolic"), let v = snapshot.bpDiastolicMmhg { dict["blood_pressure_diastolic"] = v }
-        if activeFields.contains("blood_sugar"), let v = snapshot.bloodSugarMmol { dict["blood_sugar"] = v }
-        if activeFields.contains("respiratory_rate"), let v = snapshot.respiratoryRateBrpm { dict["respiratory_rate"] = v }
-        if activeFields.contains("vo2_max"), let v = snapshot.vo2Max { dict["vo2_max"] = v }
-        if activeFields.contains("workout_active") { dict["workout_active"] = snapshot.workoutActive }
-        if activeFields.contains("workout_type"), let v = snapshot.workoutType { dict["workout_type"] = v }
-        if activeFields.contains("workout_duration"), let v = snapshot.workoutDurationSeconds { dict["workout_duration"] = v }
-        if activeFields.contains("last_sync"), let v = snapshot.lastSyncIso { dict["last_sync"] = v }
-
+        let entries: [(String, Any?)] = [
+            ("battery", snapshot.batteryPercent),
+            ("heart_rate", snapshot.heartRateBpm),
+            ("resting_heart_rate", snapshot.restingHeartRateBpm),
+            ("spo2", snapshot.spo2Percent),
+            ("hrv", snapshot.hrvMs),
+            ("stress", snapshot.stressScore),
+            ("temperature", snapshot.temperatureCelsius),
+            ("steps", snapshot.steps),
+            ("calories", snapshot.caloriesKcal),
+            ("distance", snapshot.distanceMeters),
+            ("active_minutes", snapshot.activeMinutes),
+            ("sleep_duration", snapshot.sleepTotalMinutes),
+            ("sleep_score", snapshot.sleepScore),
+            ("sleep_deep", snapshot.sleepDeepMinutes),
+            ("sleep_light", snapshot.sleepLightMinutes),
+            ("sleep_rem", snapshot.sleepRemMinutes),
+            ("sleep_awake", snapshot.sleepAwakeMinutes),
+            ("blood_pressure_systolic", snapshot.bpSystolicMmhg),
+            ("blood_pressure_diastolic", snapshot.bpDiastolicMmhg),
+            ("blood_sugar", snapshot.bloodSugarMmol),
+            ("respiratory_rate", snapshot.respiratoryRateBrpm),
+            ("vo2_max", snapshot.vo2Max),
+            ("workout_active", snapshot.workoutActive),
+            ("workout_type", snapshot.workoutType),
+            ("workout_duration", snapshot.workoutDurationSeconds),
+            ("last_sync", snapshot.lastSyncIso)
+        ]
+        for (field, value) in entries where activeFields.contains(field) {
+            if let value { dict[field] = value }
+        }
         return encodeSortedJson(dict)
     }
 

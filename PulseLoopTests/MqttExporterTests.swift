@@ -4,6 +4,7 @@ import SwiftData
 
 private final class StubMqttPasswordStore: MqttPasswordStoring, @unchecked Sendable {
     var password = ""
+    deinit {}
     func read() -> String { password }
     func save(_ password: String) { self.password = password }
 }
@@ -23,8 +24,7 @@ final class MqttExporterTests: XCTestCase {
     }
 
     func testRealDeviceFiltersDemoRingAndCollectSnapshotExcludesMockMeasurements() throws {
-        let container = try ModelContainerFactory.make(inMemory: true)
-        let context = container.mainContext
+        let context = try TestSupport.makeContext()
 
         let demoDevice = Device(name: "Demo Ring", advertisedName: "Demo Ring", deviceType: .colmiR02)
         context.insert(demoDevice)
@@ -65,7 +65,9 @@ final class MqttExporterTests: XCTestCase {
         XCTAssertFalse(snapshot.availableKinds.contains(MeasurementKind.stress.rawValue))
         XCTAssertNotNil(snapshot.lastSyncIso)
 
-        let defaults = UserDefaults(suiteName: "MqttExporterTests.\(UUID().uuidString)")!
+        let suite = "MqttExporterTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
         let store = MqttPrefsStore(defaults: defaults, passwordStore: StubMqttPasswordStore())
         let config = MqttExporter.buildEndpointConfig(
             prefs: MqttPrefs(enabled: true, host: "broker.local"),

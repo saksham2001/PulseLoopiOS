@@ -232,147 +232,172 @@ enum MqttExporter {
         device: Device,
         liveWorkout: LiveWorkoutManager?
     ) -> MqttDataSnapshot {
-        let mockRaw = MeasurementSource.mock.rawValue
-        let demoRaw = "demo"
+        let vitals = collectLatestVitals(context: context)
+        let profile = ProfileRepository.profile(context: context)
+        let activity = collectTodayActivity(context: context, profile: profile)
+        let sleep = collectLastSleep(context: context)
+        let workout = collectWorkoutState(context: context, liveWorkout: liveWorkout)
+
+        let latestSyncDate = [device.lastSyncAt, device.lastFullSyncAt].compactMap { $0 }.max()
+
+        return MqttDataSnapshot(
+            batteryPercent: device.batteryPercent,
+            heartRateBpm: workout.liveHeartRate ?? vitals.heartRateBpm,
+            restingHeartRateBpm: profile?.hrRestingBaseline.map { Int($0.rounded()) },
+            spo2Percent: workout.liveSpo2 ?? vitals.spo2Percent,
+            hrvMs: vitals.hrvMs,
+            stressScore: vitals.stressScore,
+            temperatureCelsius: vitals.temperatureCelsius,
+            steps: activity.steps,
+            caloriesKcal: activity.caloriesKcal,
+            distanceMeters: activity.distanceMeters,
+            activeMinutes: activity.activeMinutes,
+            sleepTotalMinutes: sleep.totalMinutes,
+            sleepScore: sleep.score,
+            sleepDeepMinutes: sleep.deep,
+            sleepLightMinutes: sleep.light,
+            sleepRemMinutes: sleep.rem,
+            sleepAwakeMinutes: sleep.awake,
+            bpSystolicMmhg: vitals.bpSystolic,
+            bpDiastolicMmhg: vitals.bpDiastolic,
+            bloodSugarMmol: vitals.bloodSugar,
+            respiratoryRateBrpm: vitals.respRate,
+            vo2Max: vitals.vo2Max,
+            workoutActive: workout.active,
+            workoutType: workout.type,
+            workoutDurationSeconds: workout.durationSeconds,
+            lastSyncIso: latestSyncDate?.formatted(.iso8601),
+            availableKinds: vitals.availableKinds
+        )
+    }
+
+    private struct VitalSnapshotValues {
+        var availableKinds = Set<String>()
+        var heartRateBpm: Int?
+        var spo2Percent: Int?
+        var hrvMs: Double?
+        var stressScore: Int?
+        var temperatureCelsius: Double?
+        var bpSystolic: Int?
+        var bpDiastolic: Int?
+        var bloodSugar: Double?
+        var respRate: Double?
+        var vo2Max: Double?
+    }
+
+    private static func collectLatestVitals(context: ModelContext) -> VitalSnapshotValues {
         var availableKinds = Set<String>()
         var latestByKind: [String: Double] = [:]
         for kind in MeasurementKind.allCases {
             let kindRaw = kind.rawValue
-            var desc = FetchDescriptor<Measurement>(
-                predicate: #Predicate {
-                    $0.kindRaw == kindRaw && $0.sourceRaw != mockRaw && $0.sourceRaw != demoRaw
-                },
+            let desc = FetchDescriptor<Measurement>(
+                predicate: #Predicate { $0.kindRaw == kindRaw },
                 sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
             )
-            desc.fetchLimit = 1
-            if let latest = (try? context.fetch(desc))?.first {
+            if let latest = ((try? context.fetch(desc)) ?? []).first(where: { !demoSources.contains($0.sourceRaw) }) {
                 availableKinds.insert(kindRaw)
                 latestByKind[kindRaw] = latest.value
             }
         }
+        func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
+        return VitalSnapshotValues(
+            availableKinds: availableKinds,
+            heartRateBpm: latestByKind[MeasurementKind.heartRate.rawValue].map { Int($0.rounded()) },
+            spo2Percent: latestByKind[MeasurementKind.spo2.rawValue].map { Int($0.rounded()) },
+            hrvMs: latestByKind[MeasurementKind.hrv.rawValue].map(round1),
+            stressScore: latestByKind[MeasurementKind.stress.rawValue].map { Int($0.rounded()) },
+            temperatureCelsius: latestByKind[MeasurementKind.temperature.rawValue].map(round1),
+            bpSystolic: latestByKind[MeasurementKind.bloodPressureSystolic.rawValue].map { Int($0.rounded()) },
+            bpDiastolic: latestByKind[MeasurementKind.bloodPressureDiastolic.rawValue].map { Int($0.rounded()) },
+            bloodSugar: latestByKind[MeasurementKind.bloodSugar.rawValue].map(round1),
+            respRate: latestByKind[MeasurementKind.respiratoryRate.rawValue].map(round1),
+            vo2Max: latestByKind[MeasurementKind.vo2max.rawValue].map(round1)
+        )
+    }
 
-        func round1(_ value: Double) -> Double {
-            (value * 10).rounded() / 10
-        }
+    private struct ActivitySnapshotValues {
+        var steps: Int?
+        var caloriesKcal: Double?
+        var distanceMeters: Int?
+        var activeMinutes: Int?
+    }
 
-        var heartRateBpm = latestByKind[MeasurementKind.heartRate.rawValue].map { Int($0.rounded()) }
-        var spo2Percent = latestByKind[MeasurementKind.spo2.rawValue].map { Int($0.rounded()) }
-        let hrvMs = latestByKind[MeasurementKind.hrv.rawValue].map(round1)
-        let stressScore = availableKinds.contains(MeasurementKind.stress.rawValue)
-            ? latestByKind[MeasurementKind.stress.rawValue].map { Int($0.rounded()) }
-            : nil
-        let temperatureCelsius = latestByKind[MeasurementKind.temperature.rawValue].map(round1)
-        let bpSystolic = latestByKind[MeasurementKind.bloodPressureSystolic.rawValue].map { Int($0.rounded()) }
-        let bpDiastolic = latestByKind[MeasurementKind.bloodPressureDiastolic.rawValue].map { Int($0.rounded()) }
-        let bloodSugar = latestByKind[MeasurementKind.bloodSugar.rawValue].map(round1)
-        let respRate = availableKinds.contains(MeasurementKind.respiratoryRate.rawValue)
-            ? latestByKind[MeasurementKind.respiratoryRate.rawValue].map(round1)
-            : nil
-        let vo2Max = latestByKind[MeasurementKind.vo2max.rawValue].map(round1)
+    private struct SleepSnapshotValues {
+        var totalMinutes: Int?
+        var score: Int?
+        var deep: Int?
+        var light: Int?
+        var rem: Int?
+        var awake: Int?
+    }
 
-        let profile = (try? context.fetch(FetchDescriptor<UserProfile>()))?.first
-        let restingHr = profile?.hrRestingBaseline.map { Int($0.rounded()) }
+    private struct WorkoutSnapshotValues {
+        var active: Bool
+        var type: String?
+        var durationSeconds: Int?
+        var liveHeartRate: Int?
+        var liveSpo2: Int?
+    }
 
-        // Today's real activity
+    private static func collectTodayActivity(
+        context: ModelContext,
+        profile: UserProfile?
+    ) -> ActivitySnapshotValues {
         let startOfToday = Calendar.current.startOfDay(for: Date())
-        let todayActivity = (try? context.fetch(FetchDescriptor<ActivityDaily>(
-            predicate: #Predicate { $0.date == startOfToday }
-        )))?.first(where: { !demoSources.contains($0.source) })
-
+        let row = MetricsRepository.activity(on: startOfToday, context: context)
+            .flatMap { demoSources.contains($0.source) ? nil : $0 }
         let profileValues = MetricsProfileValues(
             sex: profile?.sex,
             age: profile?.age,
             weightKg: profile?.weightKg,
             heightCm: profile?.heightCm
         )
-        let calories = todayActivity?.effectiveCalories(profile: profileValues)?.rounded()
-
-        // Last night's sleep
-        let nightKey = SleepService.dayReferenceNight()
-        let sleepSession = ((try? context.fetch(FetchDescriptor<SleepSession>(
-            predicate: #Predicate { $0.date == nightKey }
-        ))) ?? [])
-            .filter { $0.totalMinutes > 0 }
-            .max(by: { $0.totalMinutes < $1.totalMinutes })
-
-        var sleepScore: Int? = nil
-        var sleepDeep: Int? = nil
-        var sleepLight: Int? = nil
-        var sleepRem: Int? = nil
-        var sleepAwake: Int? = nil
-        if let sleepSession {
-            let summary = SleepService.summary(for: sleepSession, context: context)
-            sleepScore = SleepScore.calculate(summary).score
-            sleepDeep = summary.deepMinutes
-            sleepLight = summary.lightMinutes
-            sleepRem = summary.blocks
-                .filter { $0.stage == .rem }
-                .reduce(0) { $0 + $1.durationMinutes }
-            sleepAwake = summary.awakeMinutes
-        }
-
-        // Active workout
-        let recordingRaw = ActivitySessionStatus.recording.rawValue
-        let pausedRaw = ActivitySessionStatus.paused.rawValue
-        var activeDesc = FetchDescriptor<ActivitySession>(
-            predicate: #Predicate { $0.statusRaw == recordingRaw || $0.statusRaw == pausedRaw },
-            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        return ActivitySnapshotValues(
+            steps: row?.steps,
+            caloriesKcal: row?.effectiveCalories(profile: profileValues)?.rounded(),
+            distanceMeters: row.map { Int($0.distanceMeters.rounded()) },
+            activeMinutes: row?.activeMinutes
         )
-        activeDesc.fetchLimit = 1
-        let activeSession = (try? context.fetch(activeDesc))?.first
+    }
+
+    private static func collectLastSleep(
+        context: ModelContext
+    ) -> SleepSnapshotValues {
+        let nightKey = SleepService.dayReferenceNight()
+        let calendar = Calendar.current
+        let sleepSession = SleepRepository.sessions(context: context)
+            .filter { calendar.isDate($0.date, inSameDayAs: nightKey) && $0.totalMinutes > 0 }
+            .max(by: { $0.totalMinutes < $1.totalMinutes })
+        guard let sleepSession else { return SleepSnapshotValues() }
+        let summary = SleepService.summary(for: sleepSession, context: context)
+        let rem = summary.blocks.filter { $0.stage == .rem }.reduce(0) { $0 + $1.durationMinutes }
+        return SleepSnapshotValues(
+            totalMinutes: sleepSession.totalMinutes,
+            score: SleepScore.calculate(summary).score,
+            deep: summary.deepMinutes,
+            light: summary.lightMinutes,
+            rem: rem,
+            awake: summary.awakeMinutes
+        )
+    }
+
+    private static func collectWorkoutState(
+        context: ModelContext,
+        liveWorkout: LiveWorkoutManager?
+    ) -> WorkoutSnapshotValues {
+        let activeDesc = FetchDescriptor<ActivitySession>(sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        let activeSession = ((try? context.fetch(activeDesc)) ?? [])
+            .first(where: { $0.status == .recording || $0.status == .paused })
         let liveStats = liveWorkout?.stats
         let workoutActive = activeSession != nil || liveStats != nil
-
-        if let liveStats {
-            if let hr = liveStats.lastHR?.value {
-                heartRateBpm = hr
-            }
-            if let spo2 = liveStats.lastSpO2?.value {
-                spo2Percent = spo2
-            }
-        }
-
-        let workoutType = activeSession?.type
-            .replacingOccurrences(of: "_", with: " ")
-            .capitalized
-        let workoutDurationSeconds: Int?
-        if let activeSession {
-            workoutDurationSeconds = max(0, Int(Date().timeIntervalSince(activeSession.startedAt)))
-        } else {
-            workoutDurationSeconds = nil
-        }
-
-        let latestSyncDate = [device.lastSyncAt, device.lastFullSyncAt].compactMap { $0 }.max()
-        let lastSyncIso = latestSyncDate?.formatted(.iso8601)
-
-        return MqttDataSnapshot(
-            batteryPercent: device.batteryPercent,
-            heartRateBpm: heartRateBpm,
-            restingHeartRateBpm: restingHr,
-            spo2Percent: spo2Percent,
-            hrvMs: hrvMs,
-            stressScore: stressScore,
-            temperatureCelsius: temperatureCelsius,
-            steps: todayActivity?.steps,
-            caloriesKcal: calories,
-            distanceMeters: todayActivity.map { Int($0.distanceMeters.rounded()) },
-            activeMinutes: todayActivity?.activeMinutes,
-            sleepTotalMinutes: sleepSession?.totalMinutes,
-            sleepScore: sleepScore,
-            sleepDeepMinutes: sleepDeep,
-            sleepLightMinutes: sleepLight,
-            sleepRemMinutes: sleepRem,
-            sleepAwakeMinutes: sleepAwake,
-            bpSystolicMmhg: bpSystolic,
-            bpDiastolicMmhg: bpDiastolic,
-            bloodSugarMmol: bloodSugar,
-            respiratoryRateBrpm: respRate,
-            vo2Max: vo2Max,
-            workoutActive: workoutActive,
-            workoutType: workoutType,
-            workoutDurationSeconds: workoutDurationSeconds,
-            lastSyncIso: lastSyncIso,
-            availableKinds: availableKinds
+        let workoutType = activeSession?.type.replacingOccurrences(of: "_", with: " ").capitalized
+        let duration = activeSession.map { max(0, Int(Date().timeIntervalSince($0.startedAt))) }
+        return WorkoutSnapshotValues(
+            active: workoutActive,
+            type: workoutType,
+            durationSeconds: duration,
+            liveHeartRate: liveStats?.lastHR?.value,
+            liveSpo2: liveStats?.lastSpO2?.value
         )
     }
 }
