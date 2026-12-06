@@ -191,12 +191,15 @@ final class RWfitDecoderTests: XCTestCase {
         let events = decoder.decodeJieli(
             triple: RWfitJLTriple(cmd: 0x05, key: 0x02, keyFlag: 0x10), payload: payload
         )
-        guard case let .activityBucket(timestamp, steps, distance)? = events.first else {
-            return XCTFail("expected activityBucket, got \(events)")
+        guard case let .hourlyActivityBucket(timestamp, steps, distance)? = events.first else {
+            return XCTFail("expected an hourly activity bucket, got \(events)")
         }
         XCTAssertEqual(steps, 7_690)
         XCTAssertEqual(distance, 5_120, accuracy: 0.001)
         XCTAssertEqual(timestamp, utc)
+        XCTAssertEqual(RingEventBridge.events(for: events[0], now: utc).count, 1)
+        XCTAssertTrue(RingEventBridge.events(for: .activityBucket(timestamp: utc, steps: steps, distanceMeters: distance),
+                                             now: utc).isEmpty)
     }
 
     func testJieliSleepEventStreamReconstruction() {
@@ -336,7 +339,7 @@ final class RWfitDecoderTests: XCTestCase {
                        RWfitBytes.packU32BE(100), RWfitBytes.packU32BE(500))
         let events = try decoder.validatedJieliHistory(key: 0x1a, payload: total + hour)
         XCTAssertEqual(events.count, 2)
-        guard case let .activityBucket(timestamp, steps, meters) = events[0] else {
+        guard case let .hourlyActivityBucket(timestamp, steps, meters) = events[0] else {
             return XCTFail("expected hourly bucket")
         }
         XCTAssertEqual(timestamp, utc.addingTimeInterval(3600))
@@ -360,7 +363,7 @@ final class RWfitDecoderTests: XCTestCase {
                        RWfitBytes.packU32BE(100), RWfitBytes.packU32BE(500))
         let events = try decoder.validatedJieliHistory(key: 0x1a, payload: hour, continuation: true)
         XCTAssertEqual(events.count, 1)
-        guard case let .activityBucket(timestamp, steps, meters)? = events.first else {
+        guard case let .hourlyActivityBucket(timestamp, steps, meters)? = events.first else {
             return XCTFail("expected hourly bucket, never a cumulative total")
         }
         XCTAssertEqual(timestamp, utc.addingTimeInterval(3600))

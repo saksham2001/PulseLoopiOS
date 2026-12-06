@@ -151,8 +151,9 @@ final class RWfitHistorySync {
             guard Date() < deadline else { throw RWfitSessionError.timeout }
             let payload = try await gate.execute(request)
             try check(token)
-            guard payload.count >= 3 else { throw RWfitSessionError.invalidResponse }
             pages += 1
+            rwfitDiagnostic("History page received", ["type": type.label, "page": String(pages), "bytes": String(payload.count)])
+            guard payload.count >= 3 else { throw RWfitSessionError.invalidResponse }
             // A broken device must not keep the UI alive by replaying pages forever.
             guard pages <= 4096 else { throw RWfitSessionError.invalidResponse }
             // `051A`'s first page leads with the 16-byte daily total; one carrying no hourly records
@@ -167,11 +168,14 @@ final class RWfitHistorySync {
                     try RWfitHistoryPersistence.stageSleepPage(payload, deviceID: deviceIdentifier, pageID: UUID())
                 }
             } else if payload.count > 3 {
-                let events = try decoder.validatedJieliHistory(key: key, payload: payload, continuation: pages > 1)
-                try persist(events)
-                importedRecords += events.count
-                saved += events.count
+                let now = Date()
+                let events = try decoder.validatedJieliHistory(key: key, payload: payload, continuation: pages > 1, now: now)
+                let result = try persistModernPage(events, type: type, page: pages, now: now)
+                importedRecords += result.saved
+                saved += result.saved
                 try check(token)
+                // Keep the page on the ring when only part of it made it into the app.
+                if result.rejected { throw RWfitHistoryPersistence.PersistenceError.rejectedRecord }
             }
             if !terminal {
                 // Deleting advances the stream. A lost reply fails the type (the gate never repeats
@@ -180,7 +184,6 @@ final class RWfitHistorySync {
                 try check(token)
             }
             publish(.syncProgress(stage: "Syncing \(type.label)…"))
-            rwfitDiagnostic("History page received", ["type": type.label, "page": String(pages), "bytes": String(payload.count)])
             if terminal { break }
         }
         if type == .sleep {
@@ -194,6 +197,34 @@ final class RWfitHistorySync {
         }
         rwfitDiagnostic("History saved", ["type": type.label, "records": String(saved)])
         return saved
+    }
+
+    private func persistModernPage(
+        _ events: [RingDecodedEvent], type: RWfitHistoryType, page: Int, now: Date
+    ) throws -> (saved: Int, rejected: Bool) {
+        guard type == .todaySteps || type == .steps else {
+            try persist(events)
+            return (events.count, false)
+        }
+
+        var accepted: [RingDecodedEvent] = []
+        var rejectedFields: [String: Int] = [:]
+        for event in events {
+            if let field = RingEventBridge.activityRejection(for: event, now: now) {
+                rejectedFields["\(event.kind).\(field)", default: 0] += 1
+            } else {
+                accepted.append(event)
+            }
+        }
+        if !rejectedFields.isEmpty {
+            let counts = rejectedFields.sorted(by: { $0.key < $1.key }).map { "\($0.key)=\($0.value)" }
+            rwfitDiagnostic("Activity records rejected", [
+                "type": type.label, "page": String(page), "accepted": String(accepted.count),
+                "rejected": String(events.count - accepted.count), "fields": counts.joined(separator: ", "),
+            ])
+        }
+        if !accepted.isEmpty { try persist(accepted) }
+        return (accepted.count, !rejectedFields.isEmpty)
     }
 
     private func legacy(type: RWfitHistoryType, token: UUID) async throws -> Int {

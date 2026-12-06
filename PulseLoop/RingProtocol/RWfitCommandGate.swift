@@ -96,6 +96,12 @@ final class RWfitCommandGate {
     func noteJieliFrame(flag: UInt8, triple: RWfitJLTriple, payload: [UInt8]) {
         guard flag != 0x21, case let .jieli(expected)? = inFlight?.command,
               expected.count >= 3, expected[0] == triple.cmd, expected[1] == triple.key else { return }
+        // History reads and deletes share a key. Ignore replies explicitly marked for the other
+        // operation. Reads can also use the SDK's 0x11 continuation flag.
+        if triple.cmd == 0x05 {
+            if expected[2] == 0x10 && triple.keyFlag == 0x30 { return }
+            if expected[2] == 0x30 && (triple.keyFlag == 0x10 || triple.keyFlag == 0x11) { return }
+        }
         receive(payload)
     }
 
