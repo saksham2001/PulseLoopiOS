@@ -143,6 +143,9 @@ nonisolated struct MqttKeychainPasswordStore: MqttPasswordStoring {
 @MainActor
 @Observable
 final class MqttPrefsStore {
+    // Skip the actor-isolated deinit hop, which crashes on older simulator runtimes.
+    nonisolated deinit {}
+
     static let shared = MqttPrefsStore()
 
     nonisolated static let prefsKey = "pulseloop.mqtt.v1"
