@@ -53,20 +53,12 @@ enum RingEventBridge {
             // A live cumulative update ratchets the daily row via `max`, so a single misframed packet
             // permanently inflates the visible total until a history recompute. Drop (never clamp) any
             // update outside the daily ceilings or with an implausible ring-supplied timestamp.
-            return isPlausibleDailyActivity(steps: steps, distanceMeters: distanceMeters, calories: calories, timestamp: timestamp, now: now)
+            return activityRejection(for: decoded, now: now) == nil
                 ? [.activityUpdate(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters, calories: calories)]
                 : []
 
-        case let .activityBucket(timestamp, steps, distanceMeters):
-            // Guard against a misframed history packet painting a wild total: a single 15-min bucket
-            // can't realistically exceed these. Drop the bucket if it does.
-            //
-            // The timestamp needs the same window as every other history path: a bucket the ring logged
-            // against an unset RTC decodes to 2000-01-01, and — unlike a live update, which only ratchets
-            // today's row — a bucket *creates* an `ActivityDaily` at that date and re-upserts it on every
-            // sync, so it never ages out. (A no-op for Colmi, whose decoder pre-gates the same window.)
-            guard (0...maxBucketSteps).contains(steps), (0...maxBucketDistance).contains(distanceMeters),
-                  isPlausibleActivityTimestamp(timestamp, now: now) else { return [] }
+        case let .activityBucket(timestamp, steps, distanceMeters), let .hourlyActivityBucket(timestamp, steps, distanceMeters):
+            guard activityRejection(for: decoded, now: now) == nil else { return [] }
             return [.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters)]
 
         case let .heartRateSample(bpm, timestamp):
@@ -221,12 +213,31 @@ enum RingEventBridge {
         isWithinHistoryWindow(timestamp, now: now)
     }
 
-    /// True when a live cumulative update is within the daily ceilings and carries a plausible timestamp.
-    private static func isPlausibleDailyActivity(steps: Int, distanceMeters: Double, calories: Double, timestamp: Date, now: Date) -> Bool {
-        (0...maxDailySteps).contains(steps)
-            && (0...maxDailyDistanceMeters).contains(distanceMeters)
-            && (0...maxDailyCalories).contains(calories)
-            && isPlausibleActivityTimestamp(timestamp, now: now)
+    /// Return only the failed field name so sync diagnostics can explain a rejection without logging readings.
+    static func activityRejection(for decoded: RingDecodedEvent, now: Date) -> String? {
+        switch decoded {
+        case let .activityUpdate(timestamp, steps, distance, calories):
+            guard (0...maxDailyCalories).contains(calories) else { return "calories" }
+            return activityRejection(timestamp, steps: steps, distance: distance, now: now,
+                                     limits: (maxDailySteps, maxDailyDistanceMeters))
+        case let .activityBucket(timestamp, steps, distance):
+            return activityRejection(timestamp, steps: steps, distance: distance, now: now,
+                                     limits: (maxBucketSteps, maxBucketDistance))
+        case let .hourlyActivityBucket(timestamp, steps, distance):
+            // RWFit defaults to one hour and can use shorter intervals. The payload carries no interval.
+            return activityRejection(timestamp, steps: steps, distance: distance, now: now,
+                                     limits: (4 * maxBucketSteps, 4 * maxBucketDistance))
+        default:
+            return nil
+        }
+    }
+
+    private static func activityRejection(_ timestamp: Date, steps: Int, distance: Double, now: Date,
+                                          limits: (steps: Int, distance: Double)) -> String? {
+        guard isPlausibleActivityTimestamp(timestamp, now: now) else { return "timestamp" }
+        guard (0...limits.steps).contains(steps) else { return "steps" }
+        guard (0...limits.distance).contains(distance) else { return "distance" }
+        return nil
     }
 
     /// Shared plausibility window: within the last ~8 days (the history horizon) and no more than an hour

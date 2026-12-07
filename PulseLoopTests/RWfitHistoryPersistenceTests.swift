@@ -110,6 +110,41 @@ final class RWfitHistoryPersistenceTests: XCTestCase {
         XCTAssertEqual(row.calories, 300)
     }
 
+    func testTodayActivityImportsDayStampedTotalsAndHourlyDetailOnce() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let day = Calendar.current.startOfDay(for: Date())
+        let now = day.addingTimeInterval(4 * 3600)
+        let clock = RWfitClock(now: now)
+        func epoch(_ timestamp: Date) -> [UInt8] {
+            RWfitBytes.packU32BE(Int(timestamp.timeIntervalSince1970 + clock.offsetSeconds - RWfitClock.jieliEpochOffset))
+        }
+        let total = epoch(day.addingTimeInterval(18 * 3600)) + [0, 0, 0x1f, 0x40]
+            + RWfitBytes.packU32BE(3000) + RWfitBytes.packU32BE(56_000)
+        let hour = epoch(day) + [0, 0, 0x19, 0x64]
+            + RWfitBytes.packU32BE(2250) + RWfitBytes.packU32BE(42_000)
+        let decoder = RWfitDecoder(clock: clock)
+        let events = try decoder.validatedJieliHistory(key: 0x1a, payload: [5, 0x1a, 0x10] + total + hour, now: now)
+        try subscriber.saveRWfitHistory(events)
+        try subscriber.saveRWfitHistory(events)
+        let days = try context.fetch(FetchDescriptor<ActivityDaily>())
+        let buckets = try context.fetch(FetchDescriptor<ActivityBucketSample>())
+        XCTAssertEqual(days.count, 1)
+        XCTAssertEqual(days.first?.date, day)
+        XCTAssertEqual(days.first?.steps, 8000)
+        XCTAssertEqual(days.first?.distanceMeters, 5600)
+        XCTAssertEqual(days.first?.calories, 300)
+        XCTAssertEqual(buckets.count, 1)
+        XCTAssertEqual(buckets.first?.steps, 6500)
+
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: day))
+        let futureTotal = try decoder.validatedJieliHistory(
+            key: 0x1a, payload: [5, 0x1a, 0x10] + epoch(tomorrow) + total.dropFirst(4), now: now
+        )
+        let futureEvent = try XCTUnwrap(futureTotal.first)
+        XCTAssertEqual(RingEventBridge.activityRejection(for: futureEvent, now: now), "timestamp")
+    }
+
     func testSleepJournalSurvivesReloadAndDeduplicatesRetriesPerDevice() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         RWfitHistoryPersistence.journalDirectoryOverride = directory

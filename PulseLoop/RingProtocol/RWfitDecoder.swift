@@ -227,10 +227,10 @@ struct RWfitDecoder {
 
     /// The `05`-group history streams, split out of `decodeJieli` so neither switch grows past the
     /// project's cyclomatic-complexity limit. nil ⇒ a `05` type we don't decode.
-    private func decodeJieliHistory(key: UInt8, payload: [UInt8]) -> [RingDecodedEvent]? {
+    private func decodeJieliHistory(key: UInt8, payload: [UInt8], now: Date = Date()) -> [RingDecodedEvent]? {
         switch key {
         case 0x1a:
-            return decodeJieliTodaySteps(payload)
+            return decodeJieliTodaySteps(payload, now: now)
         case RWfitJLDataType.steps:
             return decodeJieliSteps(payload)
         case RWfitJLDataType.sleep:
@@ -299,7 +299,8 @@ struct RWfitDecoder {
     /// the 16-byte daily-total header only until an hourly record has arrived this sync
     /// (`x5/b.java:3514`, counter reset per sync at `service/u1.java:488`), so later pages are bare
     /// hourly records with the `0502` layout.
-    func validatedJieliHistory(key: UInt8, payload: [UInt8], continuation: Bool = false) throws -> [RingDecodedEvent] {
+    func validatedJieliHistory(key: UInt8, payload: [UInt8], continuation: Bool = false,
+                               now: Date = Date()) throws -> [RingDecodedEvent] {
         guard payload.count >= 3, payload[0] == 0x05, payload[1] == key else {
             throw HistoryDecodeError.malformedPage
         }
@@ -322,7 +323,7 @@ struct RWfitDecoder {
             guard bodyCount.isMultiple(of: 6) else { throw HistoryDecodeError.malformedPage }
         default: throw HistoryDecodeError.unsupportedType
         }
-        return (decodeJieliHistory(key: layout, payload: payload) ?? []).filter {
+        return (decodeJieliHistory(key: layout, payload: payload, now: now) ?? []).filter {
             if case .commandAck = $0 { return false }
             return true
         }
@@ -371,15 +372,17 @@ struct RWfitDecoder {
 
     /// SDK 051A contains a daily total followed by hourly records. Preserve the details before
     /// consuming the stream; persistence upserts buckets and ratchets the daily cumulative total.
-    private func decodeJieliTodaySteps(_ payload: [UInt8]) -> [RingDecodedEvent] {
+    private func decodeJieliTodaySteps(_ payload: [UInt8], now: Date) -> [RingDecodedEvent] {
         guard payload.count >= 19 else { return [] }
         let detail = [UInt8](payload.prefix(3)) + payload.dropFirst(19)
-        let buckets = decodeJieliSteps(detail).filter {
-            if case .activityBucket = $0 { return true }
-            return false
-        }
+        let day = clock.date(fromJieliEpoch: RWfitBytes.u32BE(payload, 3))
+        let calendar = Calendar.current
+        // The SDK defines this timestamp as the date of the cumulative total. A later timestamp
+        // on the same local day can still describe activity the ring has already counted.
+        let timestamp = day > now && calendar.isDate(day, inSameDayAs: now) ? calendar.startOfDay(for: now) : day
+        let buckets = decodeJieliSteps(detail).filter { if case .hourlyActivityBucket = $0 { return true }; return false }
         return buckets + [.activityUpdate(
-            timestamp: clock.date(fromJieliEpoch: RWfitBytes.u32BE(payload, 3)),
+            timestamp: timestamp,
             steps: RWfitBytes.u24BE(payload, 8),
             distanceMeters: Double(RWfitBytes.u32BE(payload, 15)) / 10,
             calories: Double(RWfitBytes.u32BE(payload, 11)) / 10
@@ -416,7 +419,7 @@ struct RWfitDecoder {
             let distanceMeters = Double(RWfitBytes.u32BE(payload, offset + 12)) / 10
             offset += 16
             if steps > 0 {
-                events.append(.activityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters))
+                events.append(.hourlyActivityBucket(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters))
             }
         }
         return events.isEmpty ? [.commandAck(commandId: RWfitJLDataType.steps)] : events
