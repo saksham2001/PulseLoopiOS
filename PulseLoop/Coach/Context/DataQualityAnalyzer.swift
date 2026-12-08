@@ -5,6 +5,13 @@ import Foundation
 enum DataQualityAnalyzer {
     static let sleepDecoderNote =
         "Sleep stage decoding is experimental — light/deep/awake only, no REM; awake time may read as zero."
+    static let wellnessNote =
+        "Ring HR and SpO₂ are wellness signals, not medical-grade measurements; do not diagnose."
+    static let demoNote = "This is demo/sample data, not live readings from the ring."
+
+    static func activityCoverageNote(days: Int) -> String {
+        "Only \(days) day(s) of activity data available — trends are limited; avoid strong week-over-week claims."
+    }
 
     struct Inputs {
         var profileCompleteness: String       // empty | partial | complete
@@ -18,7 +25,7 @@ enum DataQualityAnalyzer {
         var out: [String] = []
 
         if input.isDemo {
-            out.append("This is demo/sample data, not live readings from the ring.")
+            out.append(demoNote)
         }
 
         if input.profileCompleteness != "complete" {
@@ -29,10 +36,7 @@ enum DataQualityAnalyzer {
         }
 
         if input.daysAvailable <= 3 {
-            out.append(
-                "Only \(input.daysAvailable) day(s) of activity data available — "
-                + "trends are limited; avoid strong week-over-week claims."
-            )
+            out.append(activityCoverageNote(days: input.daysAvailable))
         }
 
         if input.hasSleep {
@@ -50,7 +54,7 @@ enum DataQualityAnalyzer {
             }
         }
 
-        out.append("Ring HR and SpO₂ are wellness signals, not medical-grade measurements; do not diagnose.")
+        out.append(wellnessNote)
         return out
     }
 }

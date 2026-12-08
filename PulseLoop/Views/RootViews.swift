@@ -176,6 +176,8 @@ struct RootAppView: View {
                     AppleHealthSettingsView()
                 case .settingsStrava:
                     StravaSettingsView()
+                case .settingsMqtt:
+                    MqttSettingsView()
                 case .settingsPrivacyData:
                     PrivacyDataSettingsView()
                 case .settingsAbout:

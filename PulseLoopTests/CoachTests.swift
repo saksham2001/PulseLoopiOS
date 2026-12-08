@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import SwiftData
 import XCTest
 @testable import PulseLoop
@@ -97,6 +98,19 @@ final class CoachSchemaTests: XCTestCase {
         let decoded = try XCTUnwrap(CoachResponse.decode(fromJSON: json))
         XCTAssertEqual(decoded.chart?.chartType, .bar)
         XCTAssertEqual(decoded.chart?.data.first?.y, 8000)
+    }
+
+    func testReferencesUseUniqueWebLinksAndCompactLabels() {
+        let references = CoachReference.unique([
+            CoachSource(title: "  ", url: "HTTPS://EXAMPLE.ORG", publisher: " Example "),
+            CoachSource(title: "Duplicate", url: "https://example.org/", publisher: "Example"),
+            CoachSource(title: "Local", url: "file:///tmp/local", publisher: "Local"),
+            CoachSource(title: "Credentials", url: "https://user@example.org/", publisher: "Example"),
+        ])
+
+        XCTAssertEqual(references.map(\.url.absoluteString), ["https://example.org/"])
+        XCTAssertEqual(references.map(\.title), ["Example"])
+        XCTAssertEqual(CoachReference.markdownURLs("[Example](https://example.org)"), references.map(\.url))
     }
 }
 
@@ -201,6 +215,17 @@ final class CoachToolTests: XCTestCase {
         XCTAssertEqual(chart.data.count, 2)
     }
 
+    func testSleepStageChartRejectsOtherMetrics() async throws {
+        let c = try context()
+        let tool = try XCTUnwrap(ToolRegistry(flags: ctx(c).flags).tool(named: "prepare_chart"))
+        let arguments = """
+        {"chart_type":"sleep_stage","title":"Heart rate","metric":"hr","start":"2026-06-01",
+         "end":"2026-06-01","granularity":"day","sleep_scope":null,"annotations":[]}
+        """
+        let result = try await tool.run(Data(arguments.utf8), ctx(c))
+        XCTAssertTrue(result.isError)
+    }
+
     func testRegistryHasReadOnlyToolsOnly() {
         let registry = ToolRegistry(flags: CoachFeatureFlags(settings: .default, hasAPIKey: true))
         let names = Set(registry.toolSpecs.compactMap { $0["name"] as? String })
@@ -248,6 +273,35 @@ final class CoachOrchestratorTests: XCTestCase {
         XCTAssertTrue(result.trace.isEmpty)
     }
 
+    func testChatPromptKeepsRecordedStepsWithoutAGenericConfidenceLabel() throws {
+        let context = try TestSupport.makeContext()
+        TestSupport.insertActivity(date: Date(), steps: 8200, into: context)
+        let packet = packet(context)
+        let chat = CoachPromptBuilder.chatPacket(packet)
+        XCTAssertEqual(chat.today.steps, 8200)
+        XCTAssertNil(chat.today.dataConfidence)
+        XCTAssertFalse(chat.dataQualityWarnings.contains(DataQualityAnalyzer.wellnessNote))
+        XCTAssertNotNil(packet.today.dataConfidence)
+        XCTAssertTrue(packet.dataQualityWarnings.contains(DataQualityAnalyzer.wellnessNote))
+    }
+
+    func testChatPromptUsesStructuredCoverageAndDemoProvenance() throws {
+        let context = try TestSupport.makeContext()
+        var packet = packet(context)
+        packet.isDemoData = true
+        packet.dataQualityWarnings = [
+            DataQualityAnalyzer.demoNote,
+            DataQualityAnalyzer.activityCoverageNote(days: packet.lastSevenDays.daysAvailable),
+            DataQualityAnalyzer.sleepDecoderNote,
+        ]
+        let message = CoachPromptBuilder.developerMessage(packet: packet)
+        XCTAssertTrue(message.contains(#""is_demo_data":true"#))
+        XCTAssertTrue(message.contains(#""days_available":\#(packet.lastSevenDays.daysAvailable)"#))
+        XCTAssertFalse(message.contains(DataQualityAnalyzer.demoNote))
+        XCTAssertFalse(message.contains(DataQualityAnalyzer.activityCoverageNote(days: packet.lastSevenDays.daysAvailable)))
+        XCTAssertTrue(message.contains(DataQualityAnalyzer.sleepDecoderNote))
+    }
+
     func testToolCallThenFinalRecordsTrace() async throws {
         let c = try TestSupport.makeContext()
         TestSupport.insertActivity(date: Date(), steps: 8200, into: c)
@@ -264,6 +318,67 @@ final class CoachOrchestratorTests: XCTestCase {
         XCTAssertEqual(result.trace.first?.toolName, "get_daily_summary")
         XCTAssertEqual(result.trace.first?.status, "success")
         XCTAssertTrue(traceEvents.contains { $0.status == .runningTool })
+    }
+
+    func testFinalChartMustMatchChartPreparedInThisTurn() async throws {
+        let c = try TestSupport.makeContext()
+        let flags = CoachFeatureFlags(settings: TestSupport.enabledCoachSettings(), hasAPIKey: true)
+        let start = "2026-06-01"
+        let end = "2026-06-04"
+        let readings = [(start, 4200), ("2026-06-02", 8200), (end, 6100)]
+        for (day, steps) in readings {
+            let date = try XCTUnwrap(CoachDataAccess.parseLocalDate(day))
+            TestSupport.insertActivity(date: date, steps: steps, into: c)
+        }
+        let chart = CoachChart(
+            chartType: .line, title: "Daily steps", metric: .steps, range: .init(start: start, end: end),
+            data: readings.map { .init(x: $0.0, y: Double($0.1), series: nil) }
+        )
+        let arguments = """
+        {"chart_type":"line","title":"Daily steps","metric":"steps","start":"\(start)","end":"\(end)",
+         "granularity":"day","sleep_scope":null,"annotations":[]}
+        """
+        let prepare = OpenAIResponse(id: "chart", outputItems: [
+            .functionCall(.init(name: "prepare_chart", callID: "c1", arguments: arguments))
+        ])
+        let goodReply = try chartReply(chart)
+        let good = orchestrator(client: StubResponsesClient([prepare, goodReply]), flags: flags, context: c)
+        let result = await good.runTurn(userText: "Chart my steps from June 1 to 4", packet: packet(c), recentMessages: [])
+        XCTAssertEqual(result.assistant.chart, chart)
+        let view = CoachResponseView(response: result.assistant)
+            .padding(16)
+            .frame(width: 340, alignment: .leading)
+            .background(PulseColors.cardSoft)
+            .environment(\.colorScheme, .dark)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let image = try XCTUnwrap(renderer.uiImage)
+        XCTAssertGreaterThan(image.size.height, 170)
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Coach chart from prepare_chart"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        var altered = chart
+        altered.data[0].y = 9000
+        let bad = orchestrator(
+            client: StubResponsesClient([prepare, try chartReply(altered)]), flags: flags, context: c
+        )
+        let alteredResult = await bad.runTurn(userText: "Chart my steps", packet: packet(c), recentMessages: [])
+        XCTAssertNil(alteredResult.assistant.chart)
+        XCTAssertEqual(alteredResult.assistant.responseType, .insight)
+
+        let unprepared = orchestrator(client: StubResponsesClient([goodReply]), flags: flags, context: c)
+        let unpreparedResult = await unprepared.runTurn(
+            userText: "Chart it again", packet: packet(c),
+            recentMessages: [.init(role: "assistant", text: result.assistant.plainText)]
+        )
+        XCTAssertNil(unpreparedResult.assistant.chart)
+    }
+
+    private func chartReply(_ chart: CoachChart) throws -> OpenAIResponse {
+        let answer = CoachResponse(responseType: .insightWithChart, title: "", summary: "June 2 was your highest day.", chart: chart)
+        return OpenAIResponse(id: "final", outputItems: [.message(text: try XCTUnwrap(answer.encodedJSON()))])
     }
 
     func testUnparseableFinalFallsBack() async throws {
