@@ -24,6 +24,7 @@ enum AppRoute: Hashable {
     case settingsCalibration
     case settingsHealth
     case settingsStrava
+    case settingsMqtt
     case settingsPrivacyData
     case settingsAbout
     case settingsNutrition
