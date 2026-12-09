@@ -12,7 +12,11 @@ final class CoachViewModel {
 
     var traceEvents: [CoachTraceEvent] = []
     var isSending = false
+    private(set) var sendingConversationId: UUID? = nil
     var errorBanner: String?
+
+    private var activeTurnTask: Task<Void, Never>?
+    private var cancelledConversationIds: Set<UUID> = []
 
     private let keyStore: APIKeyStore
     private let geminiKeyStore: APIKeyStore
@@ -37,6 +41,39 @@ final class CoachViewModel {
         self.clientFactory = clientFactory
     }
 
+    func startSend(
+        _ text: String,
+        conversationId: UUID,
+        context: ModelContext,
+        attachments: [CoachAttachmentRef] = [],
+        coordinator: RingSyncCoordinator? = nil
+    ) {
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.send(
+                text,
+                conversationId: conversationId,
+                context: context,
+                attachments: attachments,
+                coordinator: coordinator
+            )
+        }
+        activeTurnTask = task
+    }
+
+    func cancelTurnIfActive(for conversationId: UUID? = nil) {
+        guard isSending else { return }
+        if let conversationId, sendingConversationId != conversationId { return }
+        if let activeId = sendingConversationId {
+            cancelledConversationIds.insert(activeId)
+        }
+        activeTurnTask?.cancel()
+        activeTurnTask = nil
+        isSending = false
+        sendingConversationId = nil
+        traceEvents = []
+    }
+
     func send(
         _ text: String,
         conversationId: UUID,
@@ -47,10 +84,18 @@ final class CoachViewModel {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Allow image-only sends: require either text or an attachment.
         guard !(trimmed.isEmpty && attachments.isEmpty), !isSending else { return }
+        cancelledConversationIds.remove(conversationId)
         isSending = true
+        sendingConversationId = conversationId
         traceEvents = []
         errorBanner = nil
-        defer { isSending = false }
+        defer {
+            if sendingConversationId == conversationId {
+                isSending = false
+                sendingConversationId = nil
+                activeTurnTask = nil
+            }
+        }
 
         // Optimistically persist the user message so the UI shows it immediately.
         let userMessage = CoachMessage(
@@ -65,6 +110,8 @@ final class CoachViewModel {
             nutritionPrefs: NutritionPrefsStore.shared.prefs)
         let budget = flags.contextBudget
         let environment = await CoachEnvironmentContextService.shared.snapshot()
+        guard !Task.isCancelled, !cancelledConversationIds.contains(conversationId) else { return }
+
         let packet = CoachContextBuilder.build(context: context, budget: budget, environment: environment)
         let recent = recentMessages(
             conversationId: conversationId, excluding: userMessage.id, context: context, limit: budget.historyTurns)
@@ -88,6 +135,7 @@ final class CoachViewModel {
             self?.traceEvents.append(event)
         }
 
+        guard !Task.isCancelled, !cancelledConversationIds.contains(conversationId) else { return }
         persist(result, conversationId: conversationId, context: context, flags: flags)
     }
 
@@ -136,6 +184,10 @@ final class CoachViewModel {
     // MARK: - Persistence
 
     private func persist(_ result: CoachOrchestrator.TurnResult, conversationId: UUID, context: ModelContext, flags: CoachFeatureFlags) {
+        // Drop the reply if the user deleted this conversation mid-turn instead of leaving
+        // orphaned message or tool-call rows behind.
+        guard fetchConversation(conversationId, context: context) != nil else { return }
+
         // A failed turn surfaces as a red error bubble (role "error") carrying the
         // code + reason, instead of the generic assistant fallback. Failed turns
         // still burned tokens, so usage rides on the error message too.

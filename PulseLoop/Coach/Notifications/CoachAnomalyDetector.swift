@@ -36,7 +36,7 @@ enum CoachAnomalyDetector {
         }
 
         // 2. Short sleep — fires after a sleep download, when it's most relevant.
-        if let sleep = packet.latestSleep, (1..<300).contains(sleep.totalMin) {
+        if let sleep = packet.lastNightSleep, (1..<300).contains(sleep.totalMin) {
             let h = sleep.totalMin / 60, m = sleep.totalMin % 60
             let target = packet.goals.sleepHours
             return CoachAnomaly(
