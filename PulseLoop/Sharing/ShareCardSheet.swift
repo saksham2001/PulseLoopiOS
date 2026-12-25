@@ -90,8 +90,8 @@ struct ShareCardSheet: View {
 
     private var formatToggle: some View {
         HStack(spacing: 10) {
-            formatPill("Story 9:16", .story)
-            formatPill("Square 1:1", .square)
+            formatPill(String(localized: "Story 9:16"), .story)
+            formatPill(String(localized: "Square 1:1"), .square)
         }
     }
 

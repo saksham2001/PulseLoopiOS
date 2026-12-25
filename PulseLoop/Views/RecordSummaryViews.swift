@@ -19,11 +19,11 @@ struct HRZone: Identifiable {
 func hrZoneDurations(samples: [MetricSample], age: Int?) -> [HRZone] {
     let hrMax = Double(age.map { 220 - $0 } ?? 190)
     let palette: [(String, Color)] = [
-        ("Zone 1 · Easy", PulseColors.spo2),
-        ("Zone 2 · Fat burn", PulseColors.success),
-        ("Zone 3 · Aerobic", PulseColors.warning),
-        ("Zone 4 · Threshold", PulseColors.calories),
-        ("Zone 5 · Max", PulseColors.heartRate)
+        (String(localized: "Zone 1 · Easy"), PulseColors.spo2),
+        (String(localized: "Zone 2 · Fat burn"), PulseColors.success),
+        (String(localized: "Zone 3 · Aerobic"), PulseColors.warning),
+        (String(localized: "Zone 4 · Threshold"), PulseColors.calories),
+        (String(localized: "Zone 5 · Max"), PulseColors.heartRate)
     ]
     var seconds = [Double](repeating: 0, count: 5)
     let sorted = samples.sorted { $0.timestamp < $1.timestamp }
@@ -66,7 +66,12 @@ struct RecordSummaryView: View {
     @State private var refreshTask: Task<Void, Never>?
     @State private var presentingShare = false
 
-    private let efforts: [(String, String)] = [("easy", "Easy"), ("moderate", "Moderate"), ("hard", "Hard"), ("very_hard", "Very hard")]
+    private let efforts: [(String, String)] = [
+        ("easy", String(localized: "Easy")),
+        ("moderate", String(localized: "Moderate")),
+        ("hard", String(localized: "Hard")),
+        ("very_hard", String(localized: "Very hard"))
+    ]
 
     init(sessionId: UUID, path: Binding<NavigationPath>) {
         self.sessionId = sessionId
@@ -105,9 +110,9 @@ struct RecordSummaryView: View {
             .navigationBarBackButtonHidden(true)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 12) {
-                    SecondaryButton(title: "Share", systemImage: "square.and.arrow.up") { presentingShare = true }
+                    SecondaryButton(title: String(localized: "Share"), systemImage: "square.and.arrow.up") { presentingShare = true }
                         .frame(width: 130)
-                    PrimaryButton(title: "Done", systemImage: "checkmark") { done(session) }
+                    PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") { done(session) }
                 }
                 .padding(16)
             }
@@ -128,7 +133,7 @@ struct RecordSummaryView: View {
             }
             .onDisappear { refreshTask?.cancel() }
         } else {
-            EmptyStateView(title: "Summary unavailable", body: "This workout could not be loaded.")
+            EmptyStateView(title: String(localized: "Summary unavailable"), body: String(localized: "This workout could not be loaded."))
         }
     }
 
@@ -262,14 +267,14 @@ struct WorkoutStatusStrip: View {
     private var hrPillText: String {
         switch plan?.hrMode {
         case .stream:
-            return "HR live"
+            return String(localized: "HR live")
         case .spotPoll:
             let minutes = max(1, WorkoutPrefsStore.shared.settings.hrPollIntervalSeconds / 60)
-            return "HR \(minutes)m"
+            return String(localized: "HR \(minutes)m")
         case .off:
-            return "HR off"
+            return String(localized: "HR off")
         case nil:
-            return "HR —"
+            return String(localized: "HR —")
         }
     }
 
@@ -279,28 +284,28 @@ struct WorkoutStatusStrip: View {
             let minutes = max(1, WorkoutPrefsStore.shared.settings.spo2PollIntervalSeconds / 60)
             return "SpO₂ \(minutes)m"
         case .ringLog:
-            return "SpO₂ log"
+            return String(localized: "SpO₂ log")
         case .off:
-            return "SpO₂ off"
+            return String(localized: "SpO₂ off")
         case nil:
-            return "SpO₂ —"
+            return String(localized: "SpO₂ —")
         }
     }
 
     private var gpsLabel: (String, Color) {
-        guard let a = gpsAccuracy else { return ("Lost", PulseColors.danger) }
-        return a <= 10 ? ("Good", PulseColors.success) : ("Weak", PulseColors.warning)
+        guard let a = gpsAccuracy else { return (String(localized: "Lost"), PulseColors.danger) }
+        return a <= 10 ? (String(localized: "Good"), PulseColors.success) : (String(localized: "Weak"), PulseColors.warning)
     }
 
     /// Ring pill: green when linked, amber while (re)connecting, red when dropped — so the user sees
     /// the workout is handling a disconnect rather than silently stalling.
     private var ringLabel: (String, Color) {
         switch ringState {
-        case .connected:                  return ("Ring on", PulseColors.success)
-        case .reconnecting, .connecting:  return ("Reconnecting…", PulseColors.warning)
-        case .disconnected, .failed:      return ("Ring lost", PulseColors.danger)
-        case .scanning:                   return ("Searching…", PulseColors.warning)
-        case .idle:                       return ("Ring off", PulseColors.textMuted)
+        case .connected:                  return (String(localized: "Ring on"), PulseColors.success)
+        case .reconnecting, .connecting:  return (String(localized: "Reconnecting…"), PulseColors.warning)
+        case .disconnected, .failed:      return (String(localized: "Ring lost"), PulseColors.danger)
+        case .scanning:                   return (String(localized: "Searching…"), PulseColors.warning)
+        case .idle:                       return (String(localized: "Ring off"), PulseColors.textMuted)
         }
     }
 }
@@ -327,14 +332,14 @@ struct SplitStrip: View {
     var units: UnitsPreference = .metric
 
     private var splitMeters: Double { units == .imperial ? 1609.344 : 1000 }
-    private var splitWord: String { units == .imperial ? "mi" : "km" }
+    private var splitWord: String { units == .imperial ? String(localized: "mi") : String(localized: "km") }
 
     var body: some View {
         let labels = kmSplits()
         HStack(spacing: 12) {
-            WorkoutStat(label: "Last \(splitWord)", value: labels.last ?? "—")
-            WorkoutStat(label: "Best \(splitWord)", value: labels.best ?? "—")
-            WorkoutStat(label: "This \(splitWord)", value: labels.current ?? "—")
+            WorkoutStat(label: String(localized: "Last \(splitWord)"), value: labels.last ?? "—")
+            WorkoutStat(label: String(localized: "Best \(splitWord)"), value: labels.best ?? "—")
+            WorkoutStat(label: String(localized: "This \(splitWord)"), value: labels.current ?? "—")
         }
     }
 
@@ -389,21 +394,28 @@ struct RecordingQualityCard: View {
         let pollFailures = session.hrPollFailureCount + session.spo2PollFailureCount
 
         var rows: [(String, String, Color)] = [
-            ("HR capture", streamed ? "Live stream" : "Spot readings", PulseColors.textPrimary)
+            (String(localized: "HR capture"),
+                streamed ? String(localized: "Live stream") : String(localized: "Spot readings"), PulseColors.textPrimary)
         ]
         if session.useGps {
             let accepted = session.gpsPointCount
             let total = accepted + session.rejectedGpsPointCount
             let coverage = total > 0 ? Int(Double(accepted) / Double(total) * 100) : 0
-            rows.append(("GPS coverage", total > 0 ? "\(coverage)%" : "—", coverage >= 80 ? PulseColors.success : PulseColors.warning))
-            rows.append(("Dropped GPS points", "\(session.rejectedGpsPointCount)", session.rejectedGpsPointCount == 0 ? PulseColors.textPrimary : PulseColors.warning))
-            rows.append(("Distance source", session.distanceMeters != nil ? "GPS route" : "—", PulseColors.textPrimary))
+            rows.append((String(localized: "GPS coverage"), total > 0 ? "\(coverage)%" : "—",
+                coverage >= 80 ? PulseColors.success : PulseColors.warning))
+            rows.append((String(localized: "Dropped GPS points"), "\(session.rejectedGpsPointCount)",
+                session.rejectedGpsPointCount == 0 ? PulseColors.textPrimary : PulseColors.warning))
+            rows.append((String(localized: "Distance source"),
+                session.distanceMeters != nil ? String(localized: "GPS route") : "—", PulseColors.textPrimary))
         } else {
-            rows.append(("Distance source", "Not tracked", PulseColors.textMuted))
+            rows.append((String(localized: "Distance source"), String(localized: "Not tracked"), PulseColors.textMuted))
         }
-        rows.append(("HR samples", "\(hrCount) / \(expectedHR)", hrCount >= expectedHR ? PulseColors.success : PulseColors.warning))
-        rows.append(("SpO₂ samples", "\(spo2Count) / \(expectedSpO2)", spo2Count >= expectedSpO2 ? PulseColors.success : PulseColors.warning))
-        rows.append(("Sensor read failures", "\(pollFailures)", pollFailures == 0 ? PulseColors.textPrimary : PulseColors.warning))
+        rows.append((String(localized: "HR samples"), "\(hrCount) / \(expectedHR)",
+            hrCount >= expectedHR ? PulseColors.success : PulseColors.warning))
+        rows.append((String(localized: "SpO₂ samples"), "\(spo2Count) / \(expectedSpO2)",
+            spo2Count >= expectedSpO2 ? PulseColors.success : PulseColors.warning))
+        rows.append((String(localized: "Sensor read failures"), "\(pollFailures)",
+            pollFailures == 0 ? PulseColors.textPrimary : PulseColors.warning))
         return rows
     }
 }

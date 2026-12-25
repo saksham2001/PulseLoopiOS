@@ -112,9 +112,10 @@ struct SleepView: View {
         if sessions.isEmpty {
             // The "wear your ring" explainer lives in the architecture card ONLY — the hero and
             // stage cards just dash out, so the message isn't repeated all over one page.
-            SleepHeroCardView(label: SleepInsights.rangeHeroLabel[.day] ?? "Last Sleep", value: "—", score: nil)
-            VisualizationCard(eyebrow: "Stages", title: "Sleep architecture", legend: false) {
-                InlineEmptyState(title: "No sleep recorded", message: "Wear your ring overnight to see your hypnogram here.")
+            SleepHeroCardView(label: SleepInsights.rangeHeroLabel[.day] ?? String(localized: "Last Sleep"), value: "—", score: nil)
+            VisualizationCard(eyebrow: String(localized: "Stages"), title: String(localized: "Sleep architecture"), legend: false) {
+                InlineEmptyState(title: String(localized: "No sleep recorded"),
+                    message: String(localized: "Wear your ring overnight to see your hypnogram here."))
                     .frame(height: 180)
             }
             SleepStageSummaryCardsView(deep: "—", light: "—", awake: "—")
@@ -141,13 +142,13 @@ struct SleepView: View {
     private func sessionPage(_ s: SleepSummary) -> some View {
         let score = SleepScore.calculate(s)
         SleepHeroCardView(
-            label: SleepInsights.rangeHeroLabel[.day] ?? "Last Sleep",
+            label: SleepInsights.rangeHeroLabel[.day] ?? String(localized: "Last Sleep"),
             value: SleepFormat.duration(s.session.totalMinutes),
-            support: "\(SleepFormat.clockTime(s.session.startAt)) to \(SleepFormat.clockTime(s.session.endAt))",
+            support: String(localized: "\(SleepFormat.clockTime(s.session.startAt)) to \(SleepFormat.clockTime(s.session.endAt))"),
             score: score.score,
-            scoreLabel: score.label.rawValue
+            scoreLabel: NSLocalizedString(score.label.rawValue, comment: "Sleep quality")
         )
-        VisualizationCard(eyebrow: "Stages", title: "Sleep architecture", legend: true) {
+        VisualizationCard(eyebrow: String(localized: "Stages"), title: String(localized: "Sleep architecture"), legend: true) {
             SleepHypnogramView(blocks: s.blocks, totalMin: s.session.totalMinutes, startTs: s.session.startAt,
                                onScrubActiveChanged: { hypnogramScrubbing = $0 })
         }
@@ -228,7 +229,8 @@ struct SleepView: View {
         guard !sessions.isEmpty else { return "" }
         let idx = min(max(0, selectedSleepPage), sessions.count - 1)
         let s = sessions[idx]
-        return "\(idx + 1) of \(sessions.count), \(SleepFormat.clockTime(s.session.startAt)) to \(SleepFormat.clockTime(s.session.endAt))"
+        return String(localized:
+            "\(idx + 1) of \(sessions.count), \(SleepFormat.clockTime(s.session.startAt)) to \(SleepFormat.clockTime(s.session.endAt))")
     }
 
     // MARK: Day navigation
@@ -239,8 +241,8 @@ struct SleepView: View {
     private func dayNavHeader(shownDay: Date) -> some View {
         let labels = dayLabels(shownDay)
         HStack(spacing: 8) {
-            chevronButton("chevron.left", enabled: dayOffset < maxDayOffset, label: "Previous day",
-                          disabledHint: "Earliest recorded sleep") { stepDay(older: true) }
+            chevronButton("chevron.left", enabled: dayOffset < maxDayOffset, label: String(localized: "Previous day"),
+                          disabledHint: String(localized: "Earliest recorded sleep")) { stepDay(older: true) }
             Spacer(minLength: 4)
             Button { showDayPicker = true } label: {
                 VStack(spacing: 1) {
@@ -273,8 +275,8 @@ struct SleepView: View {
             .accessibilityLabel(voiceLabel(shownDay))
             .accessibilityHint("Opens a date picker to choose a day")
             Spacer(minLength: 4)
-            chevronButton("chevron.right", enabled: dayOffset > 0, label: "Next day",
-                          disabledHint: "You're viewing the most recent day") { stepDay(older: false) }
+            chevronButton("chevron.right", enabled: dayOffset > 0, label: String(localized: "Next day"),
+                          disabledHint: String(localized: "You're viewing the most recent day")) { stepDay(older: false) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -375,8 +377,8 @@ struct SleepView: View {
     private func dayLabels(_ shownDay: Date) -> (primary: String, secondary: String) {
         let calendar = Calendar.current
         let absolute = shownDay.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-        if calendar.isDateInToday(shownDay) { return ("Today", absolute) }
-        if calendar.isDateInYesterday(shownDay) { return ("Yesterday", absolute) }
+        if calendar.isDateInToday(shownDay) { return (String(localized: "Today"), absolute) }
+        if calendar.isDateInYesterday(shownDay) { return (String(localized: "Yesterday"), absolute) }
         let daysAgo = calendar.dateComponents([.day], from: shownDay, to: calendar.startOfDay(for: Date())).day ?? 0
         if daysAgo < 7 {
             return (shownDay.formatted(.dateTime.weekday(.wide)), shownDay.formatted(.dateTime.month(.abbreviated).day()))
@@ -389,8 +391,8 @@ struct SleepView: View {
     private func voiceLabel(_ shownDay: Date) -> String {
         let calendar = Calendar.current
         let full = shownDay.formatted(.dateTime.weekday(.wide).month(.wide).day())
-        if calendar.isDateInToday(shownDay) { return "Today, \(full)" }
-        if calendar.isDateInYesterday(shownDay) { return "Yesterday, \(full)" }
+        if calendar.isDateInToday(shownDay) { return String(localized: "Today, \(full)") }
+        if calendar.isDateInYesterday(shownDay) { return String(localized: "Yesterday, \(full)") }
         let sameYear = calendar.component(.year, from: shownDay) == calendar.component(.year, from: Date())
         return sameYear ? full : shownDay.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
     }
@@ -402,8 +404,8 @@ struct SleepView: View {
         let sessionCount = SleepInsights.validSessions(SleepService.sleepRange(.day, context: modelContext, now: now).sessions).count
         let day = SleepService.dayReferenceNight(now: now)
         let sessionsPhrase = sessionCount == 0
-            ? "No sleep recorded"
-            : "\(sessionCount) sleep session\(sessionCount == 1 ? "" : "s")"
+            ? String(localized: "No sleep recorded")
+            : (sessionCount == 1 ? String(localized: "1 sleep session") : String(localized: "\(sessionCount) sleep sessions"))
         AccessibilityNotification.Announcement("\(voiceLabel(day)). \(sessionsPhrase).").post()
     }
 
@@ -421,27 +423,29 @@ struct SleepView: View {
         let coach = SleepInsights.aggregateCoach(range: range, sessions: summary.sessions, expectedNights: summary.expectedNights, goalMin: goalMin)
         let noData = SleepInsights.noDataState(range)
         let heroSupport = range == .year
-            ? "Tracked \(valid.count) \(valid.count == 1 ? "night" : "nights") this year"
-            : "\(valid.count) of \(summary.expectedNights) nights tracked"
+            ? (valid.count == 1
+                ? String(localized: "Tracked 1 night this year")
+                : String(localized: "Tracked \(valid.count) nights this year"))
+            : String(localized: "\(valid.count) of \(summary.expectedNights) nights tracked")
         let bars = range == .year
             ? SleepInsights.buildMonthBuckets(end: summary.end, sessions: summary.sessions)
             : SleepInsights.buildNightAxis(start: summary.start, end: summary.end, sessions: summary.sessions, range: range)
-        let vizTitle = range == .year ? "Monthly average" : "Nightly sleep"
+        let vizTitle = range == .year ? String(localized: "Monthly average") : String(localized: "Nightly sleep")
 
         // Hero card opens the page; coach card closes it.
         SleepHeroCardView(
-            label: SleepInsights.rangeHeroLabel[range] ?? "Sleep",
+            label: SleepInsights.rangeHeroLabel[range] ?? String(localized: "Sleep"),
             value: enough ? SleepFormat.duration(avgMin) : noData.value,
             support: heroSupport,
             score: enough ? avgScore : nil,
-            scoreLabel: enough ? avgScore.map { SleepScore.qualityLabel($0).rawValue } : nil,
+            scoreLabel: enough ? avgScore.map { NSLocalizedString(SleepScore.qualityLabel($0).rawValue, comment: "Sleep quality") } : nil,
             noData: !enough
         )
-        VisualizationCard(eyebrow: "Duration", title: vizTitle, legend: false) {
+        VisualizationCard(eyebrow: String(localized: "Duration"), title: vizTitle, legend: false) {
             SleepDurationHistogramChart(bars: bars, goalMin: goalMin, slim: range == .month, barWidth: range == .week ? 30 : nil, weekBars: range == .week)
         }
         SleepStageSummaryCardsView(
-            prefix: "Avg ",
+            prefix: String(localized: "Avg "),
             deep: stageAvg.map { SleepFormat.duration($0.deep) } ?? "—",
             light: stageAvg.map { SleepFormat.duration($0.light) } ?? "—",
             awake: stageAvg.map { SleepFormat.duration($0.awake) } ?? "—"
@@ -467,10 +471,10 @@ private struct VisualizationCard<Content: View>: View {
                 Spacer()
                 if legend {
                     HStack(spacing: 8) {
-                        legendItem("Deep", SleepStageColors.deep)
-                        legendItem("Light", SleepStageColors.light)
-                        legendItem("REM", SleepStageColors.rem)
-                        legendItem("Awake", SleepStageColors.awake)
+                        legendItem(String(localized: "Deep"), SleepStageColors.deep)
+                        legendItem(String(localized: "Light"), SleepStageColors.light)
+                        legendItem(String(localized: "REM"), SleepStageColors.rem)
+                        legendItem(String(localized: "Awake"), SleepStageColors.awake)
                     }
                     .fixedSize()
                 }

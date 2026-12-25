@@ -74,26 +74,34 @@ struct CoachFeatureFlags {
 
     /// One-line status for the Settings UI.
     var statusLine: String {
-        if !settings.coachMasterEnabled { return "Off — turn on AI Coach to enable." }
+        if !settings.coachMasterEnabled { return String(localized: "Off — turn on AI Coach to enable.") }
         switch settings.providerMode {
         case .offlineStub:
-            return "Offline — scripted replies only."
+            return String(localized: "Offline — scripted replies only.")
         case .appleOnDevice:
             return AppleOnDeviceAvailability.current.statusMessage
         case .userOpenAIKey:
-            return hasAPIKey ? "Ready · \(settings.model)" : "Add an OpenAI key to enable."
+            return hasAPIKey
+                ? String(localized: "Ready · \(settings.model)")
+                : String(localized: "Add an OpenAI key to enable.")
         case .userGeminiKey:
-            return hasAPIKey ? "Ready · \(settings.model)" : "Add a Gemini key to enable."
+            return hasAPIKey
+                ? String(localized: "Ready · \(settings.model)")
+                : String(localized: "Add a Gemini key to enable.")
         case .userOpenRouterKey:
-            return hasAPIKey ? "Ready · \(settings.openRouterModel)" : "Add an OpenRouter key to enable."
+            return hasAPIKey
+                ? String(localized: "Ready · \(settings.openRouterModel)")
+                : String(localized: "Add an OpenRouter key to enable.")
         case .userMiniMaxKey:
-            return hasAPIKey ? "Ready · \(settings.minimaxModel)" : "Add a MiniMax key to enable."
+            return hasAPIKey
+                ? String(localized: "Ready · \(settings.minimaxModel)")
+                : String(localized: "Add a MiniMax key to enable.")
         case .localOpenAICompat:
-            guard hasAPIKey else { return "Add your server's address to enable." }
+            guard hasAPIKey else { return String(localized: "Add your server's address to enable.") }
             let model = settings.resolvedLocalModel
-            return model.isEmpty ? "Ready · self-hosted" : "Ready · \(model)"
+            return model.isEmpty ? String(localized: "Ready · self-hosted") : String(localized: "Ready · \(model)")
         case .backendProxy:
-            return "Backend proxy not available yet."
+            return String(localized: "Backend proxy not available yet.")
         }
     }
 }

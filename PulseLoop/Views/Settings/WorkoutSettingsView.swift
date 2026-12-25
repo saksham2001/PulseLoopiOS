@@ -14,16 +14,16 @@ struct WorkoutSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 SettingsGroup(
-                    header: "Sensors during workouts",
-                    footer: "Choose which sensors the ring reads while a workout is recording, and how often. "
-                        + "More frequent reads give finer detail but use more battery."
+                    header: String(localized: "Sensors during workouts"),
+                    footer: String(localized: "Choose which sensors the ring reads while a workout is recording, and how often. ")
+                        + String(localized: "More frequent reads give finer detail but use more battery.")
                 ) {
-                    FormToggleRow(title: "Capture heart rate", isOn: Binding(
+                    FormToggleRow(title: String(localized: "Capture heart rate"), isOn: Binding(
                         get: { store.settings.captureHeartRate },
                         set: { store.settings.captureHeartRate = $0 }
                     ))
                     if store.settings.captureHeartRate {
-                        FormValueRow(title: "HR every") {
+                        FormValueRow(title: String(localized: "HR every")) {
                             Picker("HR interval", selection: Binding(
                                 get: { store.settings.hrPollIntervalSeconds },
                                 set: { store.settings.hrPollIntervalSeconds = $0 }
@@ -35,12 +35,12 @@ struct WorkoutSettingsView: View {
                         }
                     }
 
-                    FormToggleRow(title: "Capture blood oxygen (SpO₂)", isOn: Binding(
+                    FormToggleRow(title: String(localized: "Capture blood oxygen (SpO₂)"), isOn: Binding(
                         get: { store.settings.captureSpO2 },
                         set: { store.settings.captureSpO2 = $0 }
                     ))
                     if store.settings.captureSpO2 {
-                        FormValueRow(title: "SpO₂ every") {
+                        FormValueRow(title: String(localized: "SpO₂ every")) {
                             Picker("SpO2 interval", selection: Binding(
                                 get: { store.settings.spo2PollIntervalSeconds },
                                 set: { store.settings.spo2PollIntervalSeconds = $0 }
@@ -54,18 +54,18 @@ struct WorkoutSettingsView: View {
                 }
 
                 SettingsGroup(
-                    header: "Calories",
-                    footer: "On: a personalized estimate from your heart rate (Keytel formula) and activity "
-                        + "type (MET). Off: a flat 8 kcal/min based on duration."
+                    header: String(localized: "Calories"),
+                    footer: String(localized: "On: a personalized estimate from your heart rate (Keytel formula) and activity ")
+                        + String(localized: "type (MET). Off: a flat 8 kcal/min based on duration.")
                 ) {
-                    FormToggleRow(title: "Use advanced calories", isOn: Binding(
+                    FormToggleRow(title: String(localized: "Use advanced calories"), isOn: Binding(
                         get: { store.settings.useAdvancedCalories },
                         set: { store.settings.useAdvancedCalories = $0 }
                     ))
                 }
 
                 SettingsGroup(header: "GPS") {
-                    FormToggleRow(title: "Record GPS route by default", isOn: Binding(
+                    FormToggleRow(title: String(localized: "Record GPS route by default"), isOn: Binding(
                         get: { store.settings.useGpsByDefault },
                         set: { store.settings.useGpsByDefault = $0 }
                     ))
@@ -90,16 +90,16 @@ struct WorkoutSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Activity Tracking")
+        .pageChrome(String(localized: "Activity Tracking"))
     }
 
     /// "45s", "1 min", "1.5 min", "5 min" — never truncates, so 90s reads "1.5 min" instead of
     /// colliding with 60s on "1 min".
     private func intervalLabel(_ seconds: Int) -> String {
-        guard seconds >= 60 else { return "\(seconds)s" }
+        guard seconds >= 60 else { return String(localized: "\(seconds)s") }
         let minutes = Double(seconds) / 60
         return minutes == minutes.rounded()
-            ? "\(Int(minutes)) min"
-            : String(format: "%.1f min", minutes)
+            ? String(localized: "\(Int(minutes)) min")
+            : String(format: String(localized: "%.1f min"), minutes)
     }
 }

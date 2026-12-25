@@ -225,7 +225,7 @@ final class RingBLEClient: NSObject {
 
     func startScanning() {
         guard isBluetoothReady else {
-            lastError = "Bluetooth is not powered on."
+            lastError = String(localized: "Bluetooth is not powered on.")
             return
         }
         discovered = []
@@ -248,7 +248,7 @@ final class RingBLEClient: NSObject {
     func connect(to id: UUID, selectedModelID: String? = nil, preferredFamily: RingDeviceType? = nil) {
         // Prefer the freshly-scanned object; fall back to the system cache (paired/known).
         guard let target = discoveredPeripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else {
-            lastError = "Ring no longer available; scan again."
+            lastError = String(localized: "Ring no longer available; scan again.")
             return
         }
         // Use the matched device type from discovery if we have it.
@@ -748,8 +748,8 @@ private enum RingWriteError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .disconnected: return "The ring disconnected before the command was sent."
-        case .timedOut: return "The ring did not acknowledge the Bluetooth write."
+        case .disconnected: return String(localized: "The ring disconnected before the command was sent.")
+        case .timedOut: return String(localized: "The ring did not acknowledge the Bluetooth write.")
         }
     }
 }
@@ -794,7 +794,7 @@ extension RingBLEClient: CBCentralManagerDelegate {
                 activeDriver?.connectionDidEnd()
                 activeSyncEngine?.connectionDidEnd()
                 state = .idle
-                lastError = "Bluetooth unavailable (\(central.state.rawValue))."
+                lastError = String(localized: "Bluetooth unavailable (\(central.state.rawValue)).")
             default:
                 break
             }
@@ -859,7 +859,7 @@ extension RingBLEClient: CBCentralManagerDelegate {
         error: Error?
     ) {
         MainActor.assumeIsolated {
-            lastError = error?.localizedDescription ?? "Failed to connect."
+            lastError = error?.localizedDescription ?? String(localized: "Failed to connect.")
             // Don't dead-end at .failed during a workout: keep a pending reconnect alive so iOS
             // re-links the ring as soon as it's back in range.
             if autoReconnect, let peripheral = self.peripheral {

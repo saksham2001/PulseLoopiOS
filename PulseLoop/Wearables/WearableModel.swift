@@ -99,10 +99,12 @@ struct AppVariantOption: Identifiable {
 enum RingConnectFailure {
     static func message(family: RingDeviceType?) -> String {
         guard let family, let variant = RingAppVariant(family: family) else {
-            return "The ring didn't respond. Move it closer, wake it by tapping it, and try again."
+            return String(localized: "The ring didn't respond. Move it closer, wake it by tapping it, and try again.")
         }
-        return "This ring didn't answer as a \(variant.displayName) ring. If it came with the "
-            + "\(variant.other.displayName) app, switch the app type and try again."
+        return String(localized: """
+            This ring didn't answer as a \(variant.displayName) ring. If it came with \
+            the \(variant.other.displayName) app, switch the app type and try again.
+            """)
     }
 }
 
@@ -117,7 +119,7 @@ enum WearableSupportLevel: Equatable {
     var badgeLabel: String? {
         switch self {
         case .full: return nil
-        case .limited: return "Limited support"
+        case .limited: return String(localized: "Limited support")
         }
     }
 }
@@ -150,7 +152,7 @@ extension WearableModel {
     // "jring" is intentionally lowercase — that's how the brand styles its name (kept as-is in the tab).
     static let jring = WearableModel(
         id: "jring", displayName: "jring", brand: "jring", family: .jring,
-        tint: PulseColors.accent, blurb: "HR · SpO₂ · Sleep",
+        tint: PulseColors.accent, blurb: String(localized: "HR · SpO₂ · Sleep"),
         advertisedNamePatterns: ["^SMART_RING$"], imageName: "jring"
     )
 
@@ -206,7 +208,7 @@ extension WearableModel {
     // bitmap at connect time. The driver is `.limited` (see `supportLevel`).
     static let tk5 = WearableModel(
         id: "tk5", displayName: "TK5", brand: "TK", family: .tk5,
-        tint: PulseColors.spo2, blurb: "HR · SpO₂ · HRV · Sleep · Steps",
+        tint: PulseColors.spo2, blurb: String(localized: "HR · SpO₂ · HRV · Sleep · Steps"),
         advertisedNamePatterns: ["^TK5 ?[0-9A-Fa-f]{0,4}$"], imageName: "tk5"
     )
 
@@ -223,7 +225,7 @@ extension WearableModel {
     /// stress and blood sugar are all claimed from the ring's own `02 01` reply at connect time.
     static let r10m = WearableModel(
         id: "r10m", displayName: "R10M (LittleMeatball)", brand: "LittleMeatball", family: .ycbt,
-        tint: PulseColors.hrv, blurb: "HR · SpO₂ · BP · Sleep",
+        tint: PulseColors.hrv, blurb: String(localized: "HR · SpO₂ · BP · Sleep"),
         advertisedNamePatterns: ["^R10M[ _][0-9A-F]{4}$"], imageName: "r10m"
     )
 
@@ -232,7 +234,7 @@ extension WearableModel {
     // siblings still pair via the coordinator's strong-signal match and get generic art + a fallback name.
     static let luckRingTK18 = WearableModel(
         id: "luckring-tk18", displayName: "TK18", brand: "LuckRing", family: .luckRing,
-        tint: PulseColors.accent, blurb: "HR · SpO₂ · HRV · Temp · BP · Sleep · Steps",
+        tint: PulseColors.accent, blurb: String(localized: "HR · SpO₂ · HRV · Temp · BP · Sleep · Steps"),
         advertisedNamePatterns: ["^TK18([ _-].*)?$"], imageName: "luckring-tk18"
     )
 
@@ -243,8 +245,8 @@ extension WearableModel {
     /// pattern list is user-facing identity only, and it gets filled in from the first diagnostics
     /// export. No `imageName`: `RingArtView`'s generic fallback is the honest choice until then.
     static let rwfitRing = WearableModel(
-        id: "rwfit-ring", displayName: "RWfit ring", brand: "RWfit", family: .rwfit,
-        tint: PulseColors.spo2, blurb: "HR · SpO₂ · Sleep · Steps — works with RWfit-app rings",
+        id: "rwfit-ring", displayName: String(localized: "RWfit ring"), brand: "RWfit", family: .rwfit,
+        tint: PulseColors.spo2, blurb: String(localized: "HR · SpO₂ · Sleep · Steps — works with RWfit-app rings"),
         advertisedNamePatterns: []
     )
 
@@ -256,7 +258,7 @@ extension WearableModel {
     /// entry point. Reuses the `yawell-r11` art (same hardware as `colmiR11`).
     static let colmiR11CRP = WearableModel(
         id: "colmi-r11-crp", displayName: "Colmi R11 (Da Rings app)", brand: "Colmi", family: .crp,
-        tint: PulseColors.hrv, blurb: "HR · Steps",
+        tint: PulseColors.hrv, blurb: String(localized: "HR · Steps"),
         advertisedNamePatterns: [], imageName: "yawell-r11",
         forcedFamilyScanMatches: [.jring, .crp]
     )
@@ -271,8 +273,8 @@ extension WearableModel {
     /// certainly does (`ColmiSmartHealthCoordinator.capabilities`); its per-SKU sensors — temperature,
     /// blood pressure, stress — are claimed at connect time from the ring's own capability bitmap, so
     /// promising them on the card would be a promise we can't keep for every unit.
-    private static let qringBlurb = "HR · SpO₂ · HRV · Stress · Temp · Sleep"
-    private static let smartHealthBlurb = "HR · SpO₂ · HRV · Sleep · Steps"
+    private static let qringBlurb = String(localized: "HR · SpO₂ · HRV · Stress · Temp · Sleep")
+    private static let smartHealthBlurb = String(localized: "HR · SpO₂ · HRV · Sleep · Steps")
 
     /// Every Colmi-line ring is sold with one of two apps, so every Colmi card offers both — including
     /// the R99, whose firmware we *have* confirmed (a confirmed unit is not a confirmed SKU).

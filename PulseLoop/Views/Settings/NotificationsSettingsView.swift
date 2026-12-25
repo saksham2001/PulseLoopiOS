@@ -22,8 +22,9 @@ struct NotificationsSettingsView: View {
             VStack(alignment: .leading, spacing: 22) {
                 if !coachEnabled {
                     StatusCopy(
-                        title: "AI Coach is off",
-                        body: "Enable the AI Coach to change these — daily check-ins are written by the coach from your recent trends."
+                        title: String(localized: "AI Coach is off"),
+                        body: String(localized:
+                            "Enable the AI Coach to change these — daily check-ins are written by the coach from your recent trends.")
                     )
                 }
 
@@ -38,7 +39,7 @@ struct NotificationsSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Coach Check-Ins")
+        .pageChrome(String(localized: "Coach Check-Ins"))
         .onAppear {
             batteryAlertsEnabled = UserDefaults.standard.object(forKey: BatteryAlertMonitor.enabledKey) as? Bool ?? true
         }
@@ -46,10 +47,10 @@ struct NotificationsSettingsView: View {
 
     @ViewBuilder private var batteryAlertControls: some View {
         SettingsGroup(
-            header: "Ring battery alerts",
-            footer: "Get a heads-up when your ring drops below 20% and 10%."
+            header: String(localized: "Ring battery alerts"),
+            footer: String(localized: "Get a heads-up when your ring drops below 20% and 10%.")
         ) {
-            FormToggleRow(title: "Low battery notifications", isOn: Binding(
+            FormToggleRow(title: String(localized: "Low battery notifications"), isOn: Binding(
                 get: { batteryAlertsEnabled },
                 set: { setBatteryAlerts($0) }
             ))
@@ -57,20 +58,20 @@ struct NotificationsSettingsView: View {
     }
 
     @ViewBuilder private var notificationsControls: some View {
-        SettingsGroup(header: "Daily check-ins") {
-            FormToggleRow(title: "Daily check-in notifications", isOn: Binding(
+        SettingsGroup(header: String(localized: "Daily check-ins")) {
+            FormToggleRow(title: String(localized: "Daily check-in notifications"), isOn: Binding(
                 get: { store.settings.notificationsEnabled },
                 set: { setNotifications($0) }
             ))
             if store.settings.notificationsEnabled {
-                FormValueRow(title: "Morning") { hourPicker(hourBinding(\.morningHour)) }
-                FormValueRow(title: "Midday") { hourPicker(hourBinding(\.middayHour)) }
-                FormValueRow(title: "Evening") { hourPicker(hourBinding(\.eveningHour)) }
+                FormValueRow(title: String(localized: "Morning")) { hourPicker(hourBinding(\.morningHour)) }
+                FormValueRow(title: String(localized: "Midday")) { hourPicker(hourBinding(\.middayHour)) }
+                FormValueRow(title: String(localized: "Evening")) { hourPicker(hourBinding(\.eveningHour)) }
             }
         }
 
         if store.settings.notificationsEnabled {
-            QuickActionButton(label: "Send a test check-in now") { sendTestCheckin() }
+            QuickActionButton(label: String(localized: "Send a test check-in now")) { sendTestCheckin() }
             if let testStatus {
                 Text(testStatus).font(.caption).foregroundStyle(PulseColors.textMuted)
                     .padding(.horizontal, 4)
@@ -79,12 +80,13 @@ struct NotificationsSettingsView: View {
             // Proactive anomaly alerts — on-device only (free/private local
             // inference makes "watch the stream and speak up" practical).
             SettingsGroup(
-                header: "Proactive alerts",
+                header: String(localized: "Proactive alerts"),
                 footer: store.settings.providerMode == .appleOnDevice
-                    ? "When something looks off (low SpO₂, short sleep), I'll send a calm heads-up — generated privately on your iPhone."
-                    : "Requires the On-device (Apple) provider. Switch to it in AI Coach settings to enable."
+                    ? String(localized:
+                        "When something looks off (low SpO₂, short sleep), I'll send a calm heads-up — generated privately on your iPhone.")
+                    : String(localized: "Requires the On-device (Apple) provider. Switch to it in AI Coach settings to enable.")
             ) {
-                FormToggleRow(title: "Anomaly heads-ups (on-device)", isOn: Binding(
+                FormToggleRow(title: String(localized: "Anomaly heads-ups (on-device)"), isOn: Binding(
                     get: { store.settings.proactiveAlertsEnabled },
                     set: { store.settings.proactiveAlertsEnabled = $0 }
                 ))
@@ -147,13 +149,18 @@ struct NotificationsSettingsView: View {
     }
 
     private func sendTestCheckin() {
-        testStatus = "Sending…"
+        testStatus = String(localized: "Sending…")
         let service = CoachNotificationService(modelContext: modelContext, coordinator: coordinator)
         Task {
             let outcome = await service.runDueSlot(force: true)
             switch outcome {
-            case .sent(let slot): testStatus = "Sent a \(slot.label.lowercased()) check-in."
-            default: testStatus = "Couldn't send (\(outcome))."
+            case .sent(let slot):
+                switch slot {
+                case .morning: testStatus = String(localized: "Sent a morning check-in.")
+                case .midday: testStatus = String(localized: "Sent a midday check-in.")
+                case .evening: testStatus = String(localized: "Sent an evening check-in.")
+                }
+            default: testStatus = String(localized: "Couldn't send (\(String(describing: outcome))).")
             }
         }
     }

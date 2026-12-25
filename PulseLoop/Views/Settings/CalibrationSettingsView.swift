@@ -53,10 +53,11 @@ struct CalibrationSettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
-                    SectionHeader(title: "Not available", action: nil)
+                    SectionHeader(title: String(localized: "Not available"), action: nil)
                     StatusCopy(
-                        title: "Unsupported on this ring",
-                        body: "The connected device doesn't measure blood pressure or blood sugar, so there's nothing to calibrate."
+                        title: String(localized: "Unsupported on this ring"),
+                        body: String(localized:
+                            "The connected device doesn't measure blood pressure or blood sugar, so there's nothing to calibrate.")
                     )
                 }
             }
@@ -64,7 +65,7 @@ struct CalibrationSettingsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(PulseColors.background)
-        .pageChrome("Calibration")
+        .pageChrome(String(localized: "Calibration"))
         .onAppear(perform: loadIfNeeded)
     }
 
@@ -73,14 +74,14 @@ struct CalibrationSettingsView: View {
     @ViewBuilder
     private var bpSection: some View {
         SettingsGroup(
-            header: "Blood pressure",
+            header: String(localized: "Blood pressure"),
             footer: """
             Enter a reading from a cuff taken at the same time as a ring measurement. We send it to the \
             ring to correct its sensor and adjust the values shown here.
             """
         ) {
-            numberRow("Reference systolic (mmHg)", text: $bpSystolicText)
-            numberRow("Reference diastolic (mmHg)", text: $bpDiastolicText)
+            numberRow(String(localized: "Reference systolic (mmHg)"), text: $bpSystolicText)
+            numberRow(String(localized: "Reference diastolic (mmHg)"), text: $bpDiastolicText)
         }
 
         Text(bpLastMeasuredCopy)
@@ -88,14 +89,14 @@ struct CalibrationSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
         PrimaryButton(
-            title: bpMeasuring ? "Measuring…" : "Calibrate blood pressure",
+            title: bpMeasuring ? String(localized: "Measuring…") : String(localized: "Calibrate blood pressure"),
             systemImage: bpMeasuring ? "waveform.path.ecg" : "checkmark"
         ) {
             Task { await saveBP() }
         }
         .disabled(bpMeasuring)
         if store.settings.hasBPReference, !bpMeasuring {
-            SecondaryButton(title: "Reset", systemImage: "arrow.counterclockwise") { resetBP() }
+            SecondaryButton(title: String(localized: "Reset"), systemImage: "arrow.counterclockwise") { resetBP() }
         }
         if let bpStatus {
             Text(bpStatus).font(.caption).foregroundStyle(PulseColors.textMuted)
@@ -107,12 +108,13 @@ struct CalibrationSettingsView: View {
     private var bpLastMeasuredCopy: String {
         guard let bpLastMeasuredAt else {
             return canMeasureBP
-                ? "No ring reading yet. Calibrating will take one first."
-                : "No ring reading yet. Connect your ring and take a measurement so the offset has something to correct."
+                ? String(localized: "No ring reading yet. Calibrating will take one first.")
+                : String(localized: "No ring reading yet. Connect your ring and take a measurement so the offset has something to correct.")
         }
         let relative = RelativeDateTimeFormatter()
         relative.unitsStyle = .full
-        return "Last ring reading: \(relative.localizedString(for: bpLastMeasuredAt, relativeTo: Date()))."
+        let time = relative.localizedString(for: bpLastMeasuredAt, relativeTo: Date())
+        return String(localized: "Last ring reading: \(time).")
     }
 
     // MARK: - Blood sugar
@@ -120,18 +122,18 @@ struct CalibrationSettingsView: View {
     @ViewBuilder
     private var glucoseSection: some View {
         SettingsGroup(
-            header: "Blood sugar",
+            header: String(localized: "Blood sugar"),
             footer: """
             The ring estimates blood sugar from your profile, not a real sensor. Enter a lab or meter \
             reading taken alongside a ring measurement to offset the displayed values.
             """
         ) {
-            numberRow("Reference (mg/dL)", text: $glucoseRefText)
+            numberRow(String(localized: "Reference (mg/dL)"), text: $glucoseRefText)
         }
 
-        PrimaryButton(title: "Calibrate blood sugar", systemImage: "checkmark") { saveGlucose() }
+        PrimaryButton(title: String(localized: "Calibrate blood sugar"), systemImage: "checkmark") { saveGlucose() }
         if store.settings.isGlucoseCalibrated {
-            SecondaryButton(title: "Reset", systemImage: "arrow.counterclockwise") { resetGlucose() }
+            SecondaryButton(title: String(localized: "Reset"), systemImage: "arrow.counterclockwise") { resetGlucose() }
         }
         if let glucoseStatus {
             Text(glucoseStatus).font(.caption).foregroundStyle(PulseColors.textMuted)
@@ -173,11 +175,11 @@ struct CalibrationSettingsView: View {
     /// stored one (and say so).
     private func saveBP() async {
         guard let sys = Int(bpSystolicText), let dia = Int(bpDiastolicText), sys > 0, dia > 0 else {
-            bpStatus = "Enter both systolic and diastolic."
+            bpStatus = String(localized: "Enter both systolic and diastolic.")
             return
         }
         guard sys > dia else {
-            bpStatus = "Systolic must be higher than diastolic."
+            bpStatus = String(localized: "Systolic must be higher than diastolic.")
             return
         }
 
@@ -187,7 +189,7 @@ struct CalibrationSettingsView: View {
 
         if canMeasureBP {
             bpMeasuring = true
-            bpStatus = "Taking a ring reading — keep still…"
+            bpStatus = String(localized: "Taking a ring reading — keep still…")
             // Use the returned pair rather than re-reading the store: persistence is batched, so the
             // new rows may not have been flushed yet.
             if let reading = await coordinator.measureBloodPressure() {
@@ -206,32 +208,36 @@ struct CalibrationSettingsView: View {
     }
 
     private func bpSaveStatus(measuredNow: Bool, hasRawReading: Bool) -> String {
-        guard ble.state == .connected else { return "Saved — will apply on next sync." }
-        if measuredNow { return "Measured and calibrated. Sent to your ring." }
-        if canMeasureBP { return "Couldn't get a ring reading. Calibration saved and sent, but the displayed offset uses your last reading." }
-        if hasRawReading { return "Saved and sent to your ring." }
-        return "Saved and sent to your ring — take a ring measurement to apply the displayed offset."
+        guard ble.state == .connected else { return String(localized: "Saved — will apply on next sync.") }
+        if measuredNow { return String(localized: "Measured and calibrated. Sent to your ring.") }
+        if canMeasureBP {
+            return String(localized:
+                "Couldn't get a ring reading. Calibration saved and sent, but the displayed offset uses your last reading.")
+        }
+        if hasRawReading { return String(localized: "Saved and sent to your ring.") }
+        return String(localized: "Saved and sent to your ring — take a ring measurement to apply the displayed offset.")
     }
 
     private func resetBP() {
         store.resetBloodPressure()
         bpSystolicText = ""; bpDiastolicText = ""
-        bpStatus = "Calibration cleared."
+        bpStatus = String(localized: "Calibration cleared.")
     }
 
     private func saveGlucose() {
         guard let ref = Double(glucoseRefText), ref > 0 else {
-            glucoseStatus = "Enter a reference reading."
+            glucoseStatus = String(localized: "Enter a reference reading.")
             return
         }
         let latest = MetricsService.latestRaw(kind: .bloodSugar, context: modelContext)
         store.calibrateGlucose(referenceMgdl: ref, latestRawMgdl: latest)
-        glucoseStatus = latest == nil ? "Saved — take a ring measurement to apply the offset." : "Calibration applied."
+        glucoseStatus = latest == nil ? String(localized: "Saved — take a ring measurement to apply the offset.")
+            : String(localized: "Calibration applied.")
     }
 
     private func resetGlucose() {
         store.resetGlucose()
         glucoseRefText = ""
-        glucoseStatus = "Calibration cleared."
+        glucoseStatus = String(localized: "Calibration cleared.")
     }
 }

@@ -21,23 +21,23 @@ struct VitalsResultsView: View {
     static func tiles(for v: RingSyncCoordinator.VitalsReading) -> [VitalTile] {
         var tiles: [VitalTile] = []
         if let hr = v.heartRate {
-            tiles.append(.init(name: "Heart Rate", value: "\(hr)", unit: "bpm",
+            tiles.append(.init(name: String(localized: "Heart Rate"), value: "\(hr)", unit: String(localized: "bpm"),
                                icon: "heart.fill", tint: PulseColors.heartRate))
         }
         if let bp = v.bloodPressure {
-            tiles.append(.init(name: "Blood Pressure", value: "\(bp.systolic)/\(bp.diastolic)", unit: "mmHg",
+            tiles.append(.init(name: String(localized: "Blood Pressure"), value: "\(bp.systolic)/\(bp.diastolic)", unit: "mmHg",
                                icon: "heart.text.square", tint: PulseColors.bloodPressure))
         }
         if let spo2 = v.spo2 {
-            tiles.append(.init(name: "Blood Oxygen", value: "\(spo2)", unit: "%",
+            tiles.append(.init(name: String(localized: "Blood Oxygen"), value: "\(spo2)", unit: "%",
                                icon: "lungs.fill", tint: PulseColors.spo2))
         }
         if let fatigue = v.fatigue {
-            tiles.append(.init(name: "Fatigue", value: "\(fatigue)", unit: "",
+            tiles.append(.init(name: String(localized: "Fatigue"), value: "\(fatigue)", unit: "",
                                icon: "battery.25", tint: PulseColors.warning))
         }
         if let stress = v.stress {
-            tiles.append(.init(name: "Stress", value: "\(stress)", unit: "",
+            tiles.append(.init(name: String(localized: "Stress"), value: "\(stress)", unit: "",
                                icon: "bolt.fill", tint: PulseColors.stress))
         }
         if let hrv = v.hrv {
@@ -45,7 +45,7 @@ struct VitalsResultsView: View {
                                icon: "waveform.path.ecg", tint: PulseColors.hrv))
         }
         if let sugar = v.bloodSugarMgdl {
-            tiles.append(.init(name: "Blood Sugar", value: "\(Int(sugar.rounded()))", unit: "mg/dL",
+            tiles.append(.init(name: String(localized: "Blood Sugar"), value: "\(Int(sugar.rounded()))", unit: "mg/dL",
                                icon: "drop.fill", tint: PulseColors.bloodSugar))
         }
         return tiles

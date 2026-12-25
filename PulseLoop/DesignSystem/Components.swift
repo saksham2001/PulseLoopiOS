@@ -270,7 +270,12 @@ struct RangeToggleView: View {
 
 struct SleepRangeSelectorView: View {
     @Binding var selection: SleepRangeKey
-    private let options: [(SleepRangeKey, String)] = [(.day, "Day"), (.week, "Week"), (.month, "Month"), (.year, "Year")]
+    private let options: [(SleepRangeKey, String)] = [
+        (.day, String(localized: "Day")),
+        (.week, String(localized: "Week")),
+        (.month, String(localized: "Month")),
+        (.year, String(localized: "Year"))
+    ]
 
     var body: some View {
         // A standard segmented control — it adopts Liquid Glass automatically on
@@ -421,9 +426,9 @@ struct SleepStageSummaryCardsView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            stat("\(prefix)Deep", deep, SleepStageColors.deep)
-            stat("\(prefix)Light", light, SleepStageColors.light)
-            stat("\(prefix)Awake", awake, SleepStageColors.awake)
+            stat(prefix + String(localized: "Deep"), deep, SleepStageColors.deep)
+            stat(prefix + String(localized: "Light"), light, SleepStageColors.light)
+            stat(prefix + String(localized: "Awake"), awake, SleepStageColors.awake)
         }
     }
 
@@ -439,6 +444,8 @@ struct SleepStageSummaryCardsView: View {
             }
             Text(value)
                 .font(PulseFont.title2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 .monospacedDigit()
                 .foregroundStyle(PulseColors.textPrimary)
                 .padding(.top, 12)
@@ -556,7 +563,9 @@ struct ActivitySectionCard<Content: View>: View {
 /// Typed activity metadata, ported from `frontend/src/components/activity/activityMeta.ts`.
 struct ActivityKind: Identifiable {
     let type: String
+    // Keep the English name for integrations and coach prompts.
     let label: String
+    var localizedLabel: String { NSLocalizedString(label, comment: "Workout type") }
     let helper: String
     let symbol: String
     let gpsCapable: Bool
@@ -568,16 +577,26 @@ enum ActivityMeta {
     static let order = ["walk", "run", "cycle", "gym", "squash", "sport", "yoga", "dance", "hike", "other"]
 
     private static let table: [String: ActivityKind] = [
-        "walk":   ActivityKind(type: "walk",   label: "Walk",   helper: "Outdoor or indoor walk",     symbol: "figure.walk",          gpsCapable: true),
-        "run":    ActivityKind(type: "run",    label: "Run",    helper: "Road, treadmill, or intervals", symbol: "figure.run",        gpsCapable: true),
-        "cycle":  ActivityKind(type: "cycle",  label: "Cycle",  helper: "Bike ride or stationary",    symbol: "figure.outdoor.cycle", gpsCapable: true),
-        "gym":    ActivityKind(type: "gym",    label: "Gym",    helper: "Strength or machines",       symbol: "dumbbell.fill",        gpsCapable: false),
-        "squash": ActivityKind(type: "squash", label: "Squash", helper: "Court session",              symbol: "figure.tennis",        gpsCapable: false),
-        "sport":  ActivityKind(type: "sport",  label: "Sport",  helper: "General sport",              symbol: "figure.soccer",        gpsCapable: true),
-        "yoga":   ActivityKind(type: "yoga",   label: "Yoga",   helper: "Mobility or stretching",     symbol: "figure.yoga",          gpsCapable: false),
-        "dance":  ActivityKind(type: "dance",  label: "Dance",  helper: "Studio, cardio, or freestyle", symbol: "figure.dance",       gpsCapable: false),
-        "hike":   ActivityKind(type: "hike",   label: "Hike",   helper: "Trail or long walk",         symbol: "figure.hiking",        gpsCapable: true),
-        "other":  ActivityKind(type: "other",  label: "Other",  helper: "Custom activity",            symbol: "sparkles",             gpsCapable: false)
+        "walk":   ActivityKind(type: "walk",   label: "Walk",
+            helper: String(localized: "Outdoor or indoor walk"),     symbol: "figure.walk",          gpsCapable: true),
+        "run":    ActivityKind(type: "run",    label: "Run",
+            helper: String(localized: "Road, treadmill, or intervals"), symbol: "figure.run",        gpsCapable: true),
+        "cycle":  ActivityKind(type: "cycle",  label: "Cycle",
+            helper: String(localized: "Bike ride or stationary"),    symbol: "figure.outdoor.cycle", gpsCapable: true),
+        "gym":    ActivityKind(type: "gym",    label: "Gym",
+            helper: String(localized: "Strength or machines"),       symbol: "dumbbell.fill",        gpsCapable: false),
+        "squash": ActivityKind(type: "squash", label: "Squash",
+            helper: String(localized: "Court session"),              symbol: "figure.tennis",        gpsCapable: false),
+        "sport":  ActivityKind(type: "sport",  label: "Sport",
+            helper: String(localized: "General sport"),              symbol: "figure.soccer",        gpsCapable: true),
+        "yoga":   ActivityKind(type: "yoga",   label: "Yoga",
+            helper: String(localized: "Mobility or stretching"),     symbol: "figure.yoga",          gpsCapable: false),
+        "dance":  ActivityKind(type: "dance",  label: "Dance",
+            helper: String(localized: "Studio, cardio, or freestyle"), symbol: "figure.dance",       gpsCapable: false),
+        "hike":   ActivityKind(type: "hike",   label: "Hike",
+            helper: String(localized: "Trail or long walk"),         symbol: "figure.hiking",        gpsCapable: true),
+        "other":  ActivityKind(type: "other",  label: "Other",
+            helper: String(localized: "Custom activity"),            symbol: "sparkles",             gpsCapable: false)
     ]
 
     /// Legacy seed/record names → canonical types.
@@ -590,7 +609,7 @@ enum ActivityMeta {
         return table[canonical] ?? ActivityKind(
             type: canonical,
             label: canonical.replacingOccurrences(of: "_", with: " ").capitalized,
-            helper: "Custom activity",
+            helper: String(localized: "Custom activity"),
             symbol: "sparkles",
             gpsCapable: false
         )
@@ -643,7 +662,7 @@ struct ActivityWorkoutRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text(ActivityMeta.label(session.type))
+                        Text(ActivityMeta.meta(session.type).localizedLabel)
                             .font(PulseFont.subheadline.weight(.semibold))
                             .foregroundStyle(PulseColors.textPrimary)
                         Spacer()
@@ -678,8 +697,8 @@ struct ActivityWorkoutRow: View {
         guard let ended = session.endedAt else { return "—" }
         let seconds = Int(ended.timeIntervalSince(session.startedAt) - session.totalPauseSeconds)
         let m = seconds / 60
-        if m >= 60 { return "\(m / 60)h \(m % 60)m" }
-        return "\(m)m"
+        if m >= 60 { return String(localized: "\(m / 60)h \(m % 60)m") }
+        return String(localized: "\(m)m")
     }
 }
 

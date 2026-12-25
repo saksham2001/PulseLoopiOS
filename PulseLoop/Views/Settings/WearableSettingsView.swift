@@ -19,7 +19,7 @@ struct WearableSettingsView: View {
             ?? storedModel?.displayName
             ?? ble.activeDeviceType?.displayName
             ?? devices.first?.deviceType.displayName
-            ?? "Connected ring"
+            ?? String(localized: "Connected ring")
     }
 
     /// `RelativeDateTimeFormatter` is expensive to allocate; reuse one instance instead of building
@@ -31,7 +31,7 @@ struct WearableSettingsView: View {
     }()
 
     private var lastSyncedLabel: String {
-        guard let date = coordinator.lastSyncAt else { return "Not yet" }
+        guard let date = coordinator.lastSyncAt else { return String(localized: "Not yet") }
         return Self.relativeFormatter.localizedString(for: date, relativeTo: Date())
     }
 
@@ -39,33 +39,38 @@ struct WearableSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if ble.state == .connected {
-                    SettingsGroup(header: "Connected ring") {
-                        FormValueRow(title: "Device") { Text(wearableDisplayName).foregroundStyle(PulseColors.textMuted) }
-                        FormValueRow(title: "Battery") { Text(batteryPercent.map { "\($0)%" } ?? "--").foregroundStyle(PulseColors.textMuted) }
-                        FormValueRow(title: "Last synced") { Text(lastSyncedLabel).foregroundStyle(PulseColors.textMuted) }
+                    SettingsGroup(header: String(localized: "Connected ring")) {
+                        FormValueRow(title: String(localized:
+                            "Device")) { Text(wearableDisplayName).foregroundStyle(PulseColors.textMuted) }
+                        FormValueRow(title: String(localized:
+                            "Battery")) { Text(batteryPercent.map { "\($0)%" } ?? "--").foregroundStyle(PulseColors.textMuted) }
+                        FormValueRow(title: String(localized:
+                            "Last synced")) { Text(lastSyncedLabel).foregroundStyle(PulseColors.textMuted) }
                     }
                     BatteryHistorySection()
-                    SecondaryButton(title: "Sync now", systemImage: "clock.arrow.circlepath") { coordinator.syncNow() }
-                    SecondaryButton(title: "Find ring", systemImage: "bell.fill") { coordinator.findRing() }
-                    SecondaryButton(title: "Disconnect", systemImage: "xmark.circle") { ble.disconnect() }
-                    SecondaryButton(title: "Forget ring", systemImage: "trash") { ble.forget() }
+                    SecondaryButton(title: String(localized: "Sync now"), systemImage: "clock.arrow.circlepath") { coordinator.syncNow() }
+                    SecondaryButton(title: String(localized: "Find ring"), systemImage: "bell.fill") { coordinator.findRing() }
+                    SecondaryButton(title: String(localized: "Disconnect"), systemImage: "xmark.circle") { ble.disconnect() }
+                    SecondaryButton(title: String(localized: "Forget ring"), systemImage: "trash") { ble.forget() }
                 } else {
-                    SettingsGroup(header: "No ring connected") {
-                        FormValueRow(title: "Status") { Text(ble.state.rawValue.capitalized).foregroundStyle(PulseColors.textMuted) }
+                    SettingsGroup(header: String(localized: "No ring connected")) {
+                        FormValueRow(title: String(localized:
+                            "Status")) { Text(LocalizedStringKey(ble.state.rawValue.capitalized)).foregroundStyle(PulseColors.textMuted) }
                     }
-                    PrimaryButton(title: "Add a ring", systemImage: "plus.circle") {
+                    PrimaryButton(title: String(localized: "Add a ring"), systemImage: "plus.circle") {
                         path.append(AppRoute.pairing)
                     }
                     if ble.hasLastKnownRing && ble.state != .reconnecting {
-                        SecondaryButton(title: "Reconnect last ring", systemImage: "arrow.clockwise") { ble.connectLastKnown() }
-                        SecondaryButton(title: "Forget ring", systemImage: "trash") { ble.forget() }
+                        SecondaryButton(title: String(localized: "Reconnect last ring"),
+                            systemImage: "arrow.clockwise") { ble.connectLastKnown() }
+                        SecondaryButton(title: String(localized: "Forget ring"), systemImage: "trash") { ble.forget() }
                     }
                 }
             }
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Wearable")
+        .pageChrome(String(localized: "Wearable"))
     }
 }
 
@@ -89,8 +94,8 @@ private struct BatteryHistorySection: View {
     }
 
     var body: some View {
-        SettingsGroup(header: "Battery history") {
-            FormValueRow(title: "Range") {
+        SettingsGroup(header: String(localized: "Battery history")) {
+            FormValueRow(title: String(localized: "Range")) {
                 Picker("Range", selection: $range) {
                     ForEach(Self.ranges, id: \.self) { Text(rangeLabel($0)).tag($0) }
                 }

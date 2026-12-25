@@ -216,8 +216,8 @@ struct PairingView: View {
         OnboardingFittedBand { s in
             VStack(spacing: 0) {
                 FittedOnboardingHeader(
-                    title: "Add your ring",
-                    subtitle: "Swipe to find your model, then tap to connect.",
+                    title: String(localized: "Add your ring"),
+                    subtitle: String(localized: "Swipe to find your model, then tap to connect."),
                     s: s
                 )
                 .frame(maxWidth: .infinity)
@@ -241,8 +241,8 @@ struct PairingView: View {
             // whose glass sampled the accent thumb as a purple smear under "Connect ring".
             VStack(spacing: 16) {
                 OnboardingHeader(
-                    title: "Add your ring",
-                    subtitle: "Swipe to find your model, then tap to connect."
+                    title: String(localized: "Add your ring"),
+                    subtitle: String(localized: "Swipe to find your model, then tap to connect.")
                 )
                 .frame(maxWidth: .infinity) // full-width anchor: forces the column full so the button
                                             // never hugs to the (variable-width) dot row
@@ -382,7 +382,7 @@ struct PairingView: View {
                     }
                     if isLooking { ble.startScanning() }
                 } label: {
-                    Text(brand)
+                    Text(brand == Self.allBrandsTab ? String(localized: "All") : brand)
                         .font(PulseFont.subheadline.weight(.semibold))
                         .foregroundStyle(isSelected ? .white : PulseColors.textSecondary)
                         .padding(.horizontal, 14)
@@ -406,13 +406,13 @@ struct PairingView: View {
     private var pairingFooterContent: some View {
         VStack(spacing: 10) {
             if !isLooking, canUseBluetoothUI {
-                PrimaryButton(title: "Connect my ring", systemImage: "dot.radiowaves.left.and.right") {
+                PrimaryButton(title: String(localized: "Connect my ring"), systemImage: "dot.radiowaves.left.and.right") {
                     isLooking = true
                     successHaptic.prepare()
                     ble.startScanning()
                 }
                 if ble.hasLastKnownRing && ble.state != .reconnecting {
-                    SecondaryButton(title: "Reconnect last ring", systemImage: "arrow.clockwise") {
+                    SecondaryButton(title: String(localized: "Reconnect last ring"), systemImage: "arrow.clockwise") {
                         ble.connectLastKnown()
                     }
                 }
@@ -458,13 +458,13 @@ struct PairingView: View {
 
                 if matchingRings.isEmpty {
                     InlineEmptyState(
-                        title: "No rings found yet",
-                        message: "Wake the ring by tapping or moving it, and keep it close."
+                        title: String(localized: "No rings found yet"),
+                        message: String(localized: "Wake the ring by tapping or moving it, and keep it close.")
                     )
                     .padding(.top, 8) // §4
                 }
 
-                SecondaryButton(title: "Stop scanning", systemImage: "stop.circle") { // §4
+                SecondaryButton(title: String(localized: "Stop scanning"), systemImage: "stop.circle") { // §4
                     isLooking = false
                     ble.stopScanning()
                 }
@@ -483,7 +483,7 @@ struct PairingView: View {
            let variant = effectiveVariant,
            let other = selectedModel.otherVariant(than: variant),
            let ringID = lastAttemptedRingID {
-            SecondaryButton(title: "Try as \(other.displayName)", systemImage: "arrow.triangle.2.circlepath") {
+            SecondaryButton(title: String(localized: "Try as \(other.displayName)"), systemImage: "arrow.triangle.2.circlepath") {
                 pickedVariant = other
                 ble.connect(
                     to: ringID,
@@ -495,9 +495,9 @@ struct PairingView: View {
     }
 
     private func ringRow(_ ring: RingBLEClient.DiscoveredRing) -> some View {
-        let signalLevel: String = ring.rssi >= -65 ? "Strong signal"
-            : ring.rssi >= -80 ? "Medium signal"
-            : "Weak signal"
+        let signalLevel: String = ring.rssi >= -65 ? String(localized: "Strong signal")
+            : ring.rssi >= -80 ? String(localized: "Medium signal")
+            : String(localized: "Weak signal")
         // Maturity is a property of the family we would actually drive, so the matched family wins over
         // the model card: a Colmi tagged `.colmiSmartHealth` is an unproven driver even though the same
         // card, on QRing, is a fully-supported one. Falls back to the model when the scan matched nothing.
@@ -538,7 +538,7 @@ struct PairingView: View {
         .accessibilityElement(children: .combine) // §5
         .accessibilityLabel(Text( // §5 spoken label with signal level
             "\(ring.name)\(ring.deviceType.map { ", \($0.displayName)" } ?? "")"
-                + (support == .limited ? ", limited support" : "")
+                + (support == .limited ? String(localized: ", limited support") : "")
                 + ", \(signalLevel)"
         ))
     }
@@ -566,7 +566,7 @@ struct PairingView: View {
                     .foregroundStyle(PulseColors.textPrimary)
             }
             if let onSkip {
-                PrimaryButton(title: "Continue", systemImage: "checkmark", action: onSkip)
+                PrimaryButton(title: String(localized: "Continue"), systemImage: "checkmark", action: onSkip)
             }
         }
         .frame(maxWidth: .infinity)
@@ -588,7 +588,7 @@ struct PairingView: View {
                 .font(.subheadline)
                 .foregroundStyle(PulseColors.textMuted)
                 .multilineTextAlignment(.center)
-            SecondaryButton(title: "Open Settings", systemImage: "gear") { // §6
+            SecondaryButton(title: String(localized: "Open Settings"), systemImage: "gear") { // §6
                 UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
             }
         }

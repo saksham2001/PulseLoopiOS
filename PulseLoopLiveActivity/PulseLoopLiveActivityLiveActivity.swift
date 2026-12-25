@@ -56,7 +56,7 @@ struct WorkoutLiveActivityWidget: Widget {
                                     .foregroundStyle(WorkoutLAColors.spo2)
                             }
                             Spacer()
-                            Text(state.status == "paused" ? "Paused"
+                            Text(state.status == "paused" ? String(localized: "Paused")
                                  : (state.usesGps ? WorkoutLAColors.paceLabel(state.paceSecondsPerKm, imperial: state.useImperial) : ""))
                                 .foregroundStyle(.white)
                         }
@@ -112,14 +112,15 @@ struct WorkoutLockScreenView: View {
             VStack(alignment: .trailing, spacing: 6) {
                 // Distance is only meaningful for GPS activities; indoor shows HR/SpO₂ only.
                 if state.usesGps {
-                    metric("DIST", WorkoutLAColors.distanceLabel(state.distanceMeters, imperial: state.useImperial), .blue)
+                    metric(String(localized: "DIST"), WorkoutLAColors.distanceLabel(state.distanceMeters,
+                        imperial: state.useImperial), .blue)
                 }
                 if isFinished {
                     // Final card: the session average, not a stale "last" reading.
-                    metric("AVG HR", state.avgHeartRate.map { "\($0) bpm" } ?? "—", .pink)
+                    metric(String(localized: "AVG HR"), state.avgHeartRate.map { "\($0) bpm" } ?? "—", .pink)
                 } else {
-                    metric("HR", state.lastHeartRate.map { "\($0) bpm" } ?? "—", .pink)
-                    metric("SpO₂", state.lastSpO2.map { "\($0)%" } ?? "—", .cyan)
+                    metric(String(localized: "HR"), state.lastHeartRate.map { "\($0) bpm" } ?? "—", .pink)
+                    metric(String(localized: "SpO₂"), state.lastSpO2.map { "\($0)%" } ?? "—", .cyan)
                 }
             }
         }
@@ -166,7 +167,7 @@ func formatDuration(_ seconds: Int) -> String {
 
 extension WorkoutActivityAttributes {
     fileprivate static var preview: WorkoutActivityAttributes {
-        WorkoutActivityAttributes(sessionID: "preview-session", activityName: "Morning Run")
+        WorkoutActivityAttributes(sessionID: "preview-session", activityName: String(localized: "Morning Run"))
     }
 }
 
@@ -218,7 +219,7 @@ extension WorkoutActivityAttributes.ContentState {
     }
 }
 
-#Preview("Lock Screen", as: .content, using: WorkoutActivityAttributes.preview) {
+#Preview(String(localized: "Lock Screen"), as: .content, using: WorkoutActivityAttributes.preview) {
     WorkoutLiveActivityWidget()
 } contentStates: {
     WorkoutActivityAttributes.ContentState.recording

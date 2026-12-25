@@ -85,10 +85,11 @@ struct TodayView: View {
                     // Coach on but no summary generated yet: offer the chat entry point.
                     Button { CoachNavigation.shared.openRoot() } label: {
                         CoachMessageCard(
-                            headline: summary.calibration.isCalibrating ? "Baseline in progress" : "Want a recap?",
+                            headline: summary.calibration.isCalibrating
+                                ? String(localized: "Baseline in progress") : String(localized: "Want a recap?"),
                             body: summary.calibration.isCalibrating
-                                ? "I can help explain what data is collected and what is still missing."
-                                : "Want a summary from the latest ring context? Tap to open the coach.",
+                                ? String(localized: "I can help explain what data is collected and what is still missing.")
+                                : String(localized: "Want a summary from the latest ring context? Tap to open the coach."),
                             chips: []
                         )
                     }
@@ -283,7 +284,7 @@ struct TodayView: View {
         withAnimation(.easeInOut(duration: 0.2)) { reorder.begin(.today) }
         // Drag is invisible to VoiceOver — tell VO users how to reorder without it.
         AccessibilityNotification.Announcement(
-            "Editing layout. Double-tap and hold to drag, or use actions to move cards."
+            String(localized: "Editing layout. Double-tap and hold to drag, or use actions to move cards.")
         ).post()
     }
 
@@ -363,30 +364,36 @@ enum TodayInsights {
     static func deltaFor(_ summary: TodaySummary, value: Double?, series: [Double]) -> MetricDelta? {
         guard !summary.calibration.isCalibrating, let value, series.count >= 3 else { return nil }
         let base = avg(Array(series.dropLast()))
-        return MetricDelta(value: pct(value, base == 0 ? avg(series) : base), label: "vs 7d")
+        return MetricDelta(value: pct(value, base == 0 ? avg(series) : base), label: String(localized: "vs 7d"))
     }
 
     static func deriveHero(_ today: TodaySummary) -> Hero {
         if today.calibration.isCalibrating {
             return Hero(
-                title: "Learning your baseline",
-                summary: "Your ring is paired. Wear it through the day and sync once before bed so PulseLoop can start building your activity and recovery baseline.",
+                title: String(localized: "Learning your baseline"),
+                summary: String(localized: """
+                    Your ring is paired. Wear it through the day and sync once before bed \
+                    so PulseLoop can start building your activity and recovery baseline.
+                    """),
                 chips: [
-                    ToneChip(label: "Day \(today.calibration.day) of \(today.calibration.totalDays)", tone: .warn),
-                    ToneChip(label: today.latestHeartRate == nil ? "HR pending" : "HR collected", tone: today.latestHeartRate == nil ? .warn : .neutral),
-                    ToneChip(label: today.sleep != nil ? "Sleep synced" : "Sleep pending", tone: today.sleep != nil ? .neutral : .warn)
+                    ToneChip(label: String(localized: "Day \(today.calibration.day) of \(today.calibration.totalDays)"), tone: .warn),
+                    ToneChip(label: today.latestHeartRate == nil ? String(localized: "HR pending") : String(localized: "HR collected"),
+                        tone: today.latestHeartRate == nil ? .warn : .neutral),
+                    ToneChip(label: today.sleep != nil ? String(localized: "Sleep synced") : String(localized: "Sleep pending"),
+                        tone: today.sleep != nil ? .neutral : .warn)
                 ]
             )
         }
 
         guard let steps = today.steps else {
             return Hero(
-                title: "Waiting for first sync",
-                summary: "Sync your ring to start collecting movement, heart rate, blood oxygen, and recovery context.",
+                title: String(localized: "Waiting for first sync"),
+                summary: String(localized: "Sync your ring to start collecting movement, heart rate, blood oxygen, and recovery context."),
                 chips: [
-                    ToneChip(label: "Baseline pending", tone: .warn),
-                    ToneChip(label: today.latestHeartRate == nil ? "HR pending" : "HR collected", tone: .neutral),
-                    ToneChip(label: "Sleep pending", tone: .warn)
+                    ToneChip(label: String(localized: "Baseline pending"), tone: .warn),
+                    ToneChip(label: today.latestHeartRate == nil ? String(localized: "HR pending")
+                        : String(localized: "HR collected"), tone: .neutral),
+                    ToneChip(label: String(localized: "Sleep pending"), tone: .warn)
                 ]
             )
         }
@@ -395,14 +402,17 @@ enum TodayInsights {
         let stepsAvg = avg(Array(series.dropLast()))
         let stepsDelta = pct(Double(steps), stepsAvg == 0 ? avg(series) : stepsAvg)
 
-        var title = "Steady build"
-        if stepsDelta >= 20 { title = "Building momentum" }
-        else if stepsDelta <= -20 { title = "Take it easy" }
+        var title = String(localized: "Steady build")
+        if stepsDelta >= 20 { title = String(localized: "Building momentum") }
+        else if stepsDelta <= -20 { title = String(localized: "Take it easy") }
 
-        let hrStr = today.latestHeartRate.map { "\(Int($0.value)) bpm" } ?? "—"
+        let hrStr = today.latestHeartRate.map { String(localized: "\(Int($0.value)) bpm") } ?? "—"
         let summaryText = today.sleep == nil
-            ? "You're at \(steps.formatted()) steps. Sync after waking to add recovery context."
-            : "You're at \(steps.formatted()) steps, \(SleepFormat.duration(today.sleep!.session.totalMinutes)) of sleep, and your latest reading is \(hrStr)."
+            ? String(localized: "You're at \(steps.formatted()) steps. Sync after waking to add recovery context.")
+            : String(localized: """
+                You're at \(steps.formatted()) steps, \(SleepFormat.duration(today.sleep!.session.totalMinutes)) \
+                of sleep, and your latest reading is \(hrStr).
+                """)
 
         let stepsTone: ChipTone = stepsDelta > 5 ? .up : stepsDelta < -5 ? .down : .neutral
         let hrTone: ChipTone = today.latestHeartRate == nil ? .warn : (today.latestHeartRate!.value < 100 ? .neutral : .warn)
@@ -411,9 +421,12 @@ enum TodayInsights {
             title: title,
             summary: summaryText,
             chips: [
-                ToneChip(label: series.count > 1 ? "Steps \(stepsDelta >= 0 ? "+" : "")\(stepsDelta)%" : "Steps collected", tone: stepsTone),
-                ToneChip(label: today.latestHeartRate == nil ? "HR pending" : "HR collected", tone: hrTone),
-                ToneChip(label: today.sleep != nil ? "Sleep synced" : "Sleep pending", tone: today.sleep != nil ? .neutral : .warn)
+                ToneChip(label: series.count > 1 ? String(localized: "Steps \(stepsDelta >= 0 ? "+" : "")\(stepsDelta)%")
+                    : String(localized: "Steps collected"), tone: stepsTone),
+                ToneChip(label: today.latestHeartRate == nil ? String(localized: "HR pending")
+                    : String(localized: "HR collected"), tone: hrTone),
+                ToneChip(label: today.sleep != nil ? String(localized: "Sleep synced") : String(localized: "Sleep pending"),
+                    tone: today.sleep != nil ? .neutral : .warn)
             ]
         )
     }

@@ -298,7 +298,7 @@ struct MainTabView: View {
                 // Swipe-between-tabs is intentionally dropped (the stock bar can't swipe).
                 TabView(selection: $selected) {
                     ForEach(visibleTabs) { tab in
-                        Tab(tab.rawValue, systemImage: tab.symbol, value: tab) {
+                        Tab(NSLocalizedString(tab.rawValue, comment: "Main tab"), systemImage: tab.symbol, value: tab) {
                             tabDestination(tab)
                         }
                     }
@@ -397,35 +397,35 @@ struct AppHeader: View {
         switch hour {
         case 5..<12: // Morning
             return [
-                ("Good morning", ""),
-                ("Rise and shine", ""),
-                ("Ready for a run", "?"),
-                ("Ready to seize the day", "?"),
-                ("Fresh start", "")
+                (String(localized: "Good morning"), ""),
+                (String(localized: "Rise and shine"), ""),
+                (String(localized: "Ready for a run"), String(localized: "?")),
+                (String(localized: "Ready to seize the day"), String(localized: "?")),
+                (String(localized: "Fresh start"), "")
             ]
         case 12..<17: // Afternoon
             return [
-                ("Good afternoon", ""),
-                ("Keeping the momentum", "?"),
-                ("Staying on track", "?"),
-                ("How's the day treating you", "?"),
-                ("Powering through", "?")
+                (String(localized: "Good afternoon"), ""),
+                (String(localized: "Keeping the momentum"), String(localized: "?")),
+                (String(localized: "Staying on track"), String(localized: "?")),
+                (String(localized: "How's the day treating you"), String(localized: "?")),
+                (String(localized: "Powering through"), String(localized: "?"))
             ]
         case 17..<22: // Evening
             return [
-                ("Good evening", ""),
-                ("How was your day", "?"),
-                ("Time to unwind", ""),
-                ("Winding down", "?"),
-                ("Evening, champ", "")
+                (String(localized: "Good evening"), ""),
+                (String(localized: "How was your day"), String(localized: "?")),
+                (String(localized: "Time to unwind"), ""),
+                (String(localized: "Winding down"), String(localized: "?")),
+                (String(localized: "Evening, champ"), "")
             ]
         default: // Night (22–5)
             return [
-                ("Good night", ""),
-                ("Time to wind down", ""),
-                ("Ready to rest", "?"),
-                ("Rest well", ""),
-                ("Burning the midnight oil", "?")
+                (String(localized: "Good night"), ""),
+                (String(localized: "Time to wind down"), ""),
+                (String(localized: "Ready to rest"), String(localized: "?")),
+                (String(localized: "Rest well"), ""),
+                (String(localized: "Burning the midnight oil"), String(localized: "?"))
             ]
         }
     }
@@ -537,12 +537,12 @@ struct ConnectionStatusPill: View {
     private var label: String {
         switch state {
         case .connected:
-            if let battery = batteryPercent, battery > 0 { return "Connected · \(battery)%" }
-            return "Connected"
-        case .connecting, .reconnecting: return "Connecting…"
-        case .scanning: return "Disconnected"
-        case .failed: return "Sync failed"
-        case .idle, .disconnected: return "Disconnected"
+            if let battery = batteryPercent, battery > 0 { return String(localized: "Connected · \(battery)%") }
+            return String(localized: "Connected")
+        case .connecting, .reconnecting: return String(localized: "Connecting…")
+        case .scanning: return String(localized: "Disconnected")
+        case .failed: return String(localized: "Sync failed")
+        case .idle, .disconnected: return String(localized: "Disconnected")
         }
     }
 }
@@ -550,10 +550,10 @@ struct ConnectionStatusPill: View {
 /// Time-of-day greeting, mirroring the web app's `greetingForHour()`.
 func greetingForHour(_ date: Date = Date()) -> String {
     switch Calendar.current.component(.hour, from: date) {
-    case 5..<12: return "Good morning"
-    case 12..<17: return "Good afternoon"
-    case 17..<22: return "Good evening"
-    default: return "Good night"
+    case 5..<12: return String(localized: "Good morning")
+    case 12..<17: return String(localized: "Good afternoon")
+    case 17..<22: return String(localized: "Good evening")
+    default: return String(localized: "Good night")
     }
 }
 
@@ -637,7 +637,7 @@ struct BottomNavBar: View {
                                         .matchedGeometryEffect(id: "tabLozenge", in: tabSelection)
                                 }
                             }
-                        Text(tab.rawValue)
+                        Text(LocalizedStringKey(tab.rawValue))
                             .font(PulseFont.micro)
                     }
                     .foregroundStyle(isSelected ? PulseColors.textPrimary : PulseColors.textMuted)

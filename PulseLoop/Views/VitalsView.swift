@@ -90,14 +90,14 @@ struct VitalsView: View {
         // packet) get a single "Measure Vitals" action. Everything else measures one metric at a time.
         let caps = store.capabilities
         if caps.contains(.combinedVitalsMeasurement) {
-            QuickActionButton(label: "Measure Vitals", accent: true) { measuring = .vitals }
+            QuickActionButton(label: String(localized: "Measure Vitals"), accent: true) { measuring = .vitals }
         } else {
             let spots: [(WearableCapability, String, MeasurementSheet.Kind)] = [
-                (.manualHeartRate, "Measure HR", .hr),
-                (.manualSpo2, "Measure SpO₂", .spo2),
-                (.manualHrv, "Measure HRV", .hrv),
-                (.manualStress, "Measure Stress", .stress),
-                (.manualTemperature, "Measure Temp", .temperature),
+                (.manualHeartRate, String(localized: "Measure HR"), .hr),
+                (.manualSpo2, String(localized: "Measure SpO₂"), .spo2),
+                (.manualHrv, String(localized: "Measure HRV"), .hrv),
+                (.manualStress, String(localized: "Measure Stress"), .stress),
+                (.manualTemperature, String(localized: "Measure Temp"), .temperature),
             ]
             let available = spots.filter { caps.contains($0.0) }
             if !available.isEmpty {
@@ -225,7 +225,7 @@ struct VitalsView: View {
         withAnimation(.easeInOut(duration: 0.2)) { reorder.begin(.vitals) }
         // Drag is invisible to VoiceOver — tell VO users how to reorder without it.
         AccessibilityNotification.Announcement(
-            "Editing layout. Double-tap and hold to drag, or use actions to move cards."
+            String(localized: "Editing layout. Double-tap and hold to drag, or use actions to move cards.")
         ).post()
     }
 

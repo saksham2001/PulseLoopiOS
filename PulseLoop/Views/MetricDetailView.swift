@@ -44,6 +44,7 @@ struct MetricDetailView: View {
         switch metric {
         case .temperature: return UnitsFormatter.temperatureUnit(units)
         case .glucose: return UnitsFormatter.glucoseUnit(glucoseUnit)
+        case .heartRate: return String(localized: "bpm")
         default: return metric.unit
         }
     }
@@ -89,7 +90,7 @@ struct MetricDetailView: View {
 
     private var periodSelector: some View {
         Picker("Period", selection: $period) {
-            ForEach(DetailPeriod.allCases) { Text($0.rawValue).tag($0) }
+            ForEach(DetailPeriod.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }
         .pickerStyle(.segmented)
     }
@@ -170,13 +171,13 @@ struct MetricDetailView: View {
         let lo = values.min().map { fmt(toDisplay($0)) } ?? "--"
         let hi = values.max().map { fmt(toDisplay($0)) } ?? "--"
         return HStack(spacing: 0) {
-            stat("Latest", latest)
+            stat(String(localized: "Latest"), latest)
             statDivider
-            stat("Average", avg)
+            stat(String(localized: "Average"), avg)
             statDivider
-            stat("Min", lo)
+            stat(String(localized: "Min"), lo)
             statDivider
-            stat("Max", hi)
+            stat(String(localized: "Max"), hi)
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 10)
@@ -321,41 +322,42 @@ struct MetricDetailView: View {
     private var explainerText: String {
         switch metric {
         case .heartRate:
-            return "Resting heart rate reflects how hard your heart works at rest. Guidelines cite 60–100 bpm, "
-                + "but most healthy adults rest between 50 and 90; fitness, medication, caffeine, and stress all shift it. "
-                + "You can adjust your zones from the legend above."
+            return String(localized: "Resting heart rate reflects how hard your heart works at rest. Guidelines cite 60–100 bpm, ")
+                + String(localized:
+                    "but most healthy adults rest between 50 and 90; fitness, medication, caffeine, and stress all shift it. ")
+                + String(localized: "You can adjust your zones from the legend above.")
         case .spo2:
-            return "Blood oxygen (SpO₂) is the percentage of oxygen your blood carries. 95–100% is normal; "
-                + "altitude and lung conditions can lower it."
+            return String(localized: "Blood oxygen (SpO₂) is the percentage of oxygen your blood carries. 95–100% is normal; ")
+                + String(localized: "altitude and lung conditions can lower it.")
         case .hrv:
-            return "Heart-rate variability is the variation between beats. It's highly individual, so we track it "
-                + "against your personal baseline rather than a universal cutoff."
+            return String(localized: "Heart-rate variability is the variation between beats. It's highly individual, so we track it ")
+                + String(localized: "against your personal baseline rather than a universal cutoff.")
         case .bloodPressure:
-            return "Blood pressure is systolic over diastolic (mmHg). The category is the worse of the two. "
-                + "A ring estimate is not a substitute for a cuff."
+            return String(localized: "Blood pressure is systolic over diastolic (mmHg). The category is the worse of the two. ")
+                + String(localized: "A ring estimate is not a substitute for a cuff.")
         case .stress:
-            return "A device wellness score from 0–100 based on heart-rate patterns. Lower is calmer. "
-                + "It's an estimate, not a medical stress measure."
+            return String(localized: "A device wellness score from 0–100 based on heart-rate patterns. Lower is calmer. ")
+                + String(localized: "It's an estimate, not a medical stress measure.")
         case .fatigue:
-            return "A device wellness score from 0–100 estimating tiredness. Higher means more fatigue. "
-                + "It's a ring estimate, not a clinical scale."
+            return String(localized: "A device wellness score from 0–100 estimating tiredness. Higher means more fatigue. ")
+                + String(localized: "It's a ring estimate, not a clinical scale.")
         case .glucose:
-            return "An estimated glucose value. No smart ring is cleared to measure glucose, so treat this "
-                + "as a wellness estimate only."
+            return String(localized: "An estimated glucose value. No smart ring is cleared to measure glucose, so treat this ")
+                + String(localized: "as a wellness estimate only.")
         case .temperature:
-            return "Skin temperature from the ring runs cooler than core body temperature. "
-                + "Trends over time matter more than any single reading."
+            return String(localized: "Skin temperature from the ring runs cooler than core body temperature. ")
+                + String(localized: "Trends over time matter more than any single reading.")
         }
     }
 
     private var disclaimerText: String {
         switch metric {
         case .glucose:
-            return "Estimated wellness metric — not for dosing or diabetes decisions. No smart ring or watch is "
-                + "FDA-authorized to measure or estimate glucose on its own."
+            return String(localized: "Estimated wellness metric — not for dosing or diabetes decisions. No smart ring or watch is ")
+                + String(localized: "FDA-authorized to measure or estimate glucose on its own.")
         case .bloodPressure:
-            return "Ring blood pressure is an estimate. Calibrate against a validated cuff in Settings → Calibration, "
-                + "and talk to a clinician about persistent high or low readings."
+            return String(localized: "Ring blood pressure is an estimate. Calibrate against a validated cuff in Settings → Calibration, ")
+                + String(localized: "and talk to a clinician about persistent high or low readings.")
         default: return ""
         }
     }

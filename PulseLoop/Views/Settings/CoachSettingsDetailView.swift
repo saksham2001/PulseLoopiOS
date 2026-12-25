@@ -11,6 +11,6 @@ struct CoachSettingsDetailView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("AI Coach")
+        .pageChrome(String(localized: "AI Coach"))
     }
 }

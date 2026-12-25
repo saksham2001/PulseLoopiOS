@@ -170,7 +170,7 @@ final class LiveWorkoutManager {
         }
         session.liveActivityID = liveActivity.start(
             sessionID: session.id.uuidString,
-            activityName: ActivityMeta.label(type),
+            activityName: ActivityMeta.meta(type).localizedLabel,
             activityType: type,
             startDate: timerStart(session),
             displayOptions: WorkoutLiveActivityDisplayOptions(
@@ -385,7 +385,7 @@ final class LiveWorkoutManager {
         if session.liveActivityID == nil {
             session.liveActivityID = liveActivity.start(
                 sessionID: session.id.uuidString,
-                activityName: ActivityMeta.label(session.type),
+                activityName: ActivityMeta.meta(session.type).localizedLabel,
                 activityType: session.type,
                 startDate: timerStart(session),
                 displayOptions: WorkoutLiveActivityDisplayOptions(

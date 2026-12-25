@@ -56,7 +56,7 @@ struct AppleHealthSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Apple Health")
+        .pageChrome(String(localized: "Apple Health"))
         .confirmationDialog("Sync your history?", isPresented: $showBackfillDialog, titleVisibility: .visible) {
             Button("Sync all history") { startFullHistoryBackfill() }
             Button("Only new data from now on") { startNewDataOnly() }
@@ -78,10 +78,10 @@ struct AppleHealthSettingsView: View {
 
     @ViewBuilder private var masterGroup: some View {
         SettingsGroup(
-            footer: "When on, PulseLoop mirrors your ring's data into Apple Health. "
-                + "Turning it off stops writing — data already in Health stays."
+            footer: String(localized: "When on, PulseLoop mirrors your ring's data into Apple Health. ")
+                + String(localized: "Turning it off stops writing — data already in Health stays.")
         ) {
-            FormToggleRow(title: "Sync to Apple Health", isOn: Binding(
+            FormToggleRow(title: String(localized: "Sync to Apple Health"), isOn: Binding(
                 get: { store.prefs.masterEnabled },
                 set: { setMaster($0) }
             ))
@@ -95,35 +95,35 @@ struct AppleHealthSettingsView: View {
             Text("PulseLoop wasn't granted access. Turn it on for PulseLoop in the Health app.")
                 .font(.caption)
                 .foregroundStyle(PulseColors.danger)
-            QuickActionButton(label: "Open Health") { openHealthApp() }
+            QuickActionButton(label: String(localized: "Open Health")) { openHealthApp() }
         }
         .padding(.horizontal, 4)
     }
 
     @ViewBuilder private var dataTypesGroup: some View {
         SettingsGroup(
-            header: "Data types",
-            footer: "Stress and fatigue have no Apple Health equivalent — Health has no type for a device "
-                + "wellness score — so they can't be synced. Rows appear only for metrics your ring can produce."
+            header: String(localized: "Data types"),
+            footer: String(localized: "Stress and fatigue have no Apple Health equivalent — Health has no type for a device ")
+                + String(localized: "wellness score — so they can't be synced. Rows appear only for metrics your ring can produce.")
         ) {
-            FormToggleRow(title: "Heart rate", isOn: prefBinding(\.syncHeartRate))
-            FormToggleRow(title: "Blood oxygen", isOn: prefBinding(\.syncSpO2))
-            FormToggleRow(title: "Heart rate variability", isOn: prefBinding(\.syncHRV))
-            FormToggleRow(title: "Temperature", isOn: prefBinding(\.syncTemperature))
+            FormToggleRow(title: String(localized: "Heart rate"), isOn: prefBinding(\.syncHeartRate))
+            FormToggleRow(title: String(localized: "Blood oxygen"), isOn: prefBinding(\.syncSpO2))
+            FormToggleRow(title: String(localized: "Heart rate variability"), isOn: prefBinding(\.syncHRV))
+            FormToggleRow(title: String(localized: "Temperature"), isOn: prefBinding(\.syncTemperature))
             if shows(.respiratoryRate) {
-                FormToggleRow(title: "Respiratory rate", isOn: prefBinding(\.syncRespiratoryRate))
+                FormToggleRow(title: String(localized: "Respiratory rate"), isOn: prefBinding(\.syncRespiratoryRate))
             }
             if shows(.vo2max) {
-                FormToggleRow(title: "Cardio fitness (VO₂max)", isOn: prefBinding(\.syncVO2Max))
+                FormToggleRow(title: String(localized: "Cardio fitness (VO₂max)"), isOn: prefBinding(\.syncVO2Max))
             }
             if shows(.bloodSugar, capability: .bloodSugar) {
-                FormToggleRow(title: "Blood glucose", isOn: prefBinding(\.syncBloodSugar))
+                FormToggleRow(title: String(localized: "Blood glucose"), isOn: prefBinding(\.syncBloodSugar))
             }
             if shows(.bloodPressureSystolic, capability: .bloodPressure) {
-                FormToggleRow(title: "Blood pressure", isOn: prefBinding(\.syncBloodPressure))
+                FormToggleRow(title: String(localized: "Blood pressure"), isOn: prefBinding(\.syncBloodPressure))
             }
-            FormToggleRow(title: "Sleep", isOn: prefBinding(\.syncSleep))
-            FormToggleRow(title: "Steps & activity", isOn: prefBinding(\.syncActivity))
+            FormToggleRow(title: String(localized: "Sleep"), isOn: prefBinding(\.syncSleep))
+            FormToggleRow(title: String(localized: "Steps & activity"), isOn: prefBinding(\.syncActivity))
         }
     }
 
@@ -140,16 +140,16 @@ struct AppleHealthSettingsView: View {
 
     @ViewBuilder private var workoutsGroup: some View {
         SettingsGroup(
-            header: "Workouts",
-            footer: "Export finished workouts with calories, distance, heart-rate stats, and GPS route."
+            header: String(localized: "Workouts"),
+            footer: String(localized: "Export finished workouts with calories, distance, heart-rate stats, and GPS route.")
         ) {
-            FormToggleRow(title: "Export workouts", isOn: prefBinding(\.exportWorkouts))
+            FormToggleRow(title: String(localized: "Export workouts"), isOn: prefBinding(\.exportWorkouts))
         }
     }
 
     @ViewBuilder private var actionsGroup: some View {
         VStack(alignment: .leading, spacing: 8) {
-            QuickActionButton(label: service.isSyncing ? "Exporting…" : "Export full history now") {
+            QuickActionButton(label: service.isSyncing ? String(localized: "Exporting…") : String(localized: "Export full history now")) {
                 Task { await service.exportHistory(context: modelContext) }
             }
             .disabled(service.isSyncing)
@@ -163,7 +163,7 @@ struct AppleHealthSettingsView: View {
     }
 
     @ViewBuilder private var dangerGroup: some View {
-        SettingsGroup(footer: "Deletes only the samples PulseLoop wrote to Apple Health.") {
+        SettingsGroup(footer: String(localized: "Deletes only the samples PulseLoop wrote to Apple Health.")) {
             Button {
                 showRemoveAlert = true
             } label: {
@@ -187,18 +187,20 @@ struct AppleHealthSettingsView: View {
 
     private var status: (title: String, body: String) {
         guard service.isAvailable else {
-            return ("Apple Health unavailable", "Apple Health isn't available on this device.")
+            return (String(localized: "Apple Health unavailable"), String(localized: "Apple Health isn't available on this device."))
         }
         switch service.authState {
         case .authorized where masterOn:
             if let last = store.syncState.lastSyncAt {
-                return ("Connected", "Last synced \(Self.relative(last)).")
+                return (String(localized: "Connected"), String(localized: "Last synced \(Self.relative(last))."))
             }
-            return ("Connected", "PulseLoop is mirroring your ring data to Apple Health.")
+            return (String(localized: "Connected"), String(localized: "PulseLoop is mirroring your ring data to Apple Health."))
         case .denied:
-            return ("Access is off", "PulseLoop's access to Apple Health is turned off. Turn it back on in the Health app.")
+            return (String(localized: "Access is off"),
+                String(localized: "PulseLoop's access to Apple Health is turned off. Turn it back on in the Health app."))
         default:
-            return ("Not connected", "Turn on Apple Health to mirror your ring's vitals, sleep, and activity.")
+            return (String(localized: "Not connected"),
+                String(localized: "Turn on Apple Health to mirror your ring's vitals, sleep, and activity."))
         }
     }
 

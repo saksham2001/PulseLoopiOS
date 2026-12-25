@@ -22,7 +22,7 @@ struct ProfileSettingsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(PulseColors.background)
-        .pageChrome("Profile")
+        .pageChrome(String(localized: "Profile"))
         .onAppear(perform: loadIfNeeded)
         // Autosave: every field edit persists immediately — no explicit Save step. Health-imported
         // values flow through the same `draft` bindings, so this also persists them.
@@ -37,11 +37,11 @@ struct ProfileSettingsView: View {
         let available = HealthSyncService.shared.isAvailable
         VStack(alignment: .leading, spacing: 8) {
             SettingsGroup(
-                header: "Apple Health",
-                footer: "Imports age, sex, height and weight. Nothing is written to Health from here."
+                header: String(localized: "Apple Health"),
+                footer: String(localized: "Imports age, sex, height and weight. Nothing is written to Health from here.")
             ) {
                 FormField {
-                    QuickActionButton(label: importing ? "Importing…" : "Import from Apple Health") {
+                    QuickActionButton(label: importing ? String(localized: "Importing…") : String(localized: "Import from Apple Health")) {
                         importFromHealth()
                     }
                     .disabled(importing)
@@ -91,7 +91,7 @@ struct ProfileSettingsView: View {
                 try await HealthSyncService.shared.requestProfileReadAuthorization()
             } catch {
                 importing = false
-                importStatus = "Couldn't reach Apple Health."
+                importStatus = String(localized: "Couldn't reach Apple Health.")
                 return
             }
             let data = await HealthSyncService.shared.fetchUserProfileData()
@@ -105,8 +105,8 @@ struct ProfileSettingsView: View {
             if let weightKg = data.weightKg { draft.weightKg = weightKg; imported += 1 }
             importing = false
             importStatus = imported > 0
-                ? "Imported \(imported) metric\(imported == 1 ? "" : "s")."
-                : "No profile data found in Apple Health — it may be empty or access may be off."
+                ? (imported == 1 ? String(localized: "Imported 1 metric.") : String(localized: "Imported \(imported) metrics."))
+                : String(localized: "No profile data found in Apple Health — it may be empty or access may be off.")
         }
     }
 }

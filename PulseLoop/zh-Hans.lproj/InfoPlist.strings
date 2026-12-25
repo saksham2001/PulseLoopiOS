@@ -1,0 +1,8 @@
+"NSBluetoothAlwaysUsageDescription" = "PulseLoop 通过蓝牙连接智能戒指，同步活动、心率、血氧和睡眠数据。";
+"NSBluetoothPeripheralUsageDescription" = "PulseLoop 通过蓝牙连接智能戒指，同步活动、心率、血氧和睡眠数据。";
+"NSCameraUsageDescription" = "拍摄照片并添加到 AI 教练对话中。";
+"NSHealthShareUsageDescription" = "PulseLoop 读取年龄、性别、身高和体重，为你提供个性化热量估算和健康指标分析。";
+"NSHealthUpdateUsageDescription" = "PulseLoop 仅将你启用的心率、血氧、心率变异性、温度、睡眠、活动和运动记录写入苹果健康。";
+"NSLocalNetworkUsageDescription" = "PulseLoop 可以连接你在局域网部署的 AI 模型，以便在不向云端服务发送健康数据的情况下使用教练。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "运动进行时，PulseLoop 需要在后台继续记录运动路线。";
+"NSLocationWhenInUseUsageDescription" = "PulseLoop 使用位置记录户外运动路线。启用天气建议后，还会使用大致位置提供建议。";

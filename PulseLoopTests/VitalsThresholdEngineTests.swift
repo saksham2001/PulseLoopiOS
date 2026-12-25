@@ -123,7 +123,7 @@ final class VitalsThresholdEngineTests: XCTestCase {
     func testHRVNoBaselineIsBuilding() {
         let interp = VitalsThresholdEngine.interpret(value: 45, metric: .hrv, profile: base, baseline: nil)
         XCTAssertEqual(interp.primaryZone.severity, .unknown)
-        XCTAssertEqual(interp.confidenceLabel, "Building baseline")
+        XCTAssertEqual(interp.confidenceLabel, expectedLabel("Building baseline", "正在建立基线"))
     }
 
     func testHRVUnestablishedBaselineIsBuilding() {

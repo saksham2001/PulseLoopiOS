@@ -363,7 +363,7 @@ final class RingSyncCoordinator {
         if client.activeDeviceType != .rwfit { lastSyncAt = Date() }
         // Show the progress bar immediately; the engine's own `.syncProgress` stages refine the
         // label and the `"done"` stage (or the stall timeout) clears it.
-        updateSync(stage: "Syncing…")
+        updateSync(stage: String(localized: "Syncing…"))
     }
 
     /// Live "Save" from the Measurement settings screen: persist nothing here (the view owns the model
@@ -455,7 +455,7 @@ final class RingSyncCoordinator {
     func syncWorkoutVitals() {
         guard client.state == .connected else { return }
         engine?.syncVitalsHistory()
-        updateSync(stage: "Updating workout…")
+        updateSync(stage: String(localized: "Updating workout…"))
     }
 
     /// Tighten the ring's all-day HR log for the duration of a workout so it can backfill any stream
@@ -857,7 +857,7 @@ final class RingSyncCoordinator {
             switch state {
             case .initializing:
                 syncError = nil
-                updateSync(stage: "Connecting to your ring…")
+                updateSync(stage: String(localized: "Connecting to your ring…"))
             case .ready: break
             case let .failed(reason):
                 endSync()

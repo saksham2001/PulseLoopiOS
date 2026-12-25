@@ -18,7 +18,7 @@ enum KeychainError: Error, LocalizedError {
         case .unexpectedStatus(let status):
             return "Keychain error (status \(status))."
         case .dataEncoding:
-            return "Could not encode the key for storage."
+            return String(localized: "Could not encode the key for storage.")
         }
     }
 }

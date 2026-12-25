@@ -20,14 +20,14 @@ enum CoachProviderMode: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .offlineStub: return "Offline"
-        case .appleOnDevice: return "On-device (Apple)"
+        case .offlineStub: return String(localized: "Offline")
+        case .appleOnDevice: return String(localized: "On-device (Apple)")
         case .userOpenAIKey: return "OpenAI"
         case .userGeminiKey: return "Gemini"
         case .userOpenRouterKey: return "OpenRouter"
         case .userMiniMaxKey: return "MiniMax"
-        case .localOpenAICompat: return "Local / self-hosted"
-        case .backendProxy: return "Backend proxy"
+        case .localOpenAICompat: return String(localized: "Local / self-hosted")
+        case .backendProxy: return String(localized: "Backend proxy")
         }
     }
 }
@@ -48,17 +48,17 @@ enum LocalStructuredOutput: String, Codable, CaseIterable, Identifiable, Sendabl
 
     var label: String {
         switch self {
-        case .off: return "Prompt only"
-        case .jsonObject: return "JSON mode"
-        case .jsonSchema: return "Strict schema"
+        case .off: return String(localized: "Prompt only")
+        case .jsonObject: return String(localized: "JSON mode")
+        case .jsonSchema: return String(localized: "Strict schema")
         }
     }
 
     var blurb: String {
         switch self {
-        case .off: return "Works everywhere (default)"
-        case .jsonObject: return "response_format: json_object — not on LM Studio"
-        case .jsonSchema: return "response_format: json_schema — best when supported"
+        case .off: return String(localized: "Works everywhere (default)")
+        case .jsonObject: return String(localized: "response_format: json_object — not on LM Studio")
+        case .jsonSchema: return String(localized: "response_format: json_schema — best when supported")
         }
     }
 }
@@ -74,13 +74,13 @@ enum ReasoningEffort: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .none: return "None"
-        case .minimal: return "Minimal"
-        case .low: return "Low"
-        case .medium: return "Medium"
-        case .high: return "High"
-        case .xhigh: return "Extra high"
-        case .max: return "Max"
+        case .none: return String(localized: "None")
+        case .minimal: return String(localized: "Minimal")
+        case .low: return String(localized: "Low")
+        case .medium: return String(localized: "Medium")
+        case .high: return String(localized: "High")
+        case .xhigh: return String(localized: "Extra high")
+        case .max: return String(localized: "Max")
         }
     }
 
@@ -102,8 +102,8 @@ enum MiniMaxModel: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .m31Flash: return "Fast & lower cost (default)"
-        case .m3:       return "Multimodal reasoning & tool use"
+        case .m31Flash: return String(localized: "Fast & lower cost (default)")
+        case .m3:       return String(localized: "Multimodal reasoning & tool use")
         }
     }
 
@@ -129,12 +129,12 @@ enum GeminiModel: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .flash38:   return "Fast & capable (default)"
-        case .flashLite: return "Lowest cost & latency"
-        case .argon:     return "Deep reasoning"
-        case .hydrogen:  return "Fast Gemini 4 reasoning"
-        case .neon:      return "Balanced Gemini 4 reasoning"
-        case .carbon:    return "Best Gemini 4 reasoning"
+        case .flash38:   return String(localized: "Fast & capable (default)")
+        case .flashLite: return String(localized: "Lowest cost & latency")
+        case .argon:     return String(localized: "Deep reasoning")
+        case .hydrogen:  return String(localized: "Fast Gemini 4 reasoning")
+        case .neon:      return String(localized: "Balanced Gemini 4 reasoning")
+        case .carbon:    return String(localized: "Best Gemini 4 reasoning")
         }
     }
 
@@ -177,20 +177,20 @@ enum OpenRouterModel: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .claudeSonnet: return "Balanced, great for coaching (default)"
-        case .claudeOpus:   return "Advanced reasoning"
-        case .claudeHaiku:  return "Fastest, lowest-cost Claude"
-        case .claudeFable:  return "Most capable Claude"
-        case .gptAstra:     return "Best OpenAI reasoning"
-        case .gptSol:       return "OpenAI balanced flagship"
-        case .gptSol61:     return "Previous-generation Sol"
-        case .gptLuna:      return "Lower cost & latency"
-        case .geminiPro:    return "Deep reasoning"
-        case .geminiFlash:  return "Fast & capable"
-        case .geminiNeon:   return "Balanced Gemini 4 reasoning"
-        case .geminiLite:   return "Lowest-cost Gemini"
-        case .deepseek:     return "Strong open reasoning, low cost"
-        case .deepseek910:  return "Previous DeepSeek V4.1 Flash snapshot"
+        case .claudeSonnet: return String(localized: "Balanced, great for coaching (default)")
+        case .claudeOpus:   return String(localized: "Advanced reasoning")
+        case .claudeHaiku:  return String(localized: "Fastest, lowest-cost Claude")
+        case .claudeFable:  return String(localized: "Most capable Claude")
+        case .gptAstra:     return String(localized: "Best OpenAI reasoning")
+        case .gptSol:       return String(localized: "OpenAI balanced flagship")
+        case .gptSol61:     return String(localized: "Previous-generation Sol")
+        case .gptLuna:      return String(localized: "Lower cost & latency")
+        case .geminiPro:    return String(localized: "Deep reasoning")
+        case .geminiFlash:  return String(localized: "Fast & capable")
+        case .geminiNeon:   return String(localized: "Balanced Gemini 4 reasoning")
+        case .geminiLite:   return String(localized: "Lowest-cost Gemini")
+        case .deepseek:     return String(localized: "Strong open reasoning, low cost")
+        case .deepseek910:  return String(localized: "Previous DeepSeek V4.1 Flash snapshot")
         }
     }
 
@@ -229,12 +229,12 @@ enum CoachModel: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .luna: return "Lower cost & latency"
-        case .terra: return "Efficient reasoning"
-        case .sol: return "Balanced (default)"
-        case .astra: return "Best reasoning"
-        case .sol61: return "Previous-generation Sol"
-        case .astra60: return "Previous-generation Astra"
+        case .luna: return String(localized: "Lower cost & latency")
+        case .terra: return String(localized: "Efficient reasoning")
+        case .sol: return String(localized: "Balanced (default)")
+        case .astra: return String(localized: "Best reasoning")
+        case .sol61: return String(localized: "Previous-generation Sol")
+        case .astra60: return String(localized: "Previous-generation Astra")
         }
     }
 

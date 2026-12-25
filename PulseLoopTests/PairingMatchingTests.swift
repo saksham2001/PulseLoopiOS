@@ -416,8 +416,8 @@ final class PairingMatchingTests: XCTestCase {
 
     func testUnknownLegacyColmiHasNoExactModel() {
         XCTAssertNil(WearableModel.resolve(advertisedName: nil, selectedModelID: nil, family: .colmiR02))
-        XCTAssertEqual(RingDeviceType.colmiR02.displayName, "Colmi / Yawell ring")
-        XCTAssertEqual(RingDeviceType.colmiSmartHealth.displayName, "Colmi ring (SmartHealth)")
+        XCTAssertEqual(RingDeviceType.colmiR02.displayName, expectedLabel("Colmi / Yawell ring", "Colmi / Yawell 戒指"))
+        XCTAssertEqual(RingDeviceType.colmiSmartHealth.displayName, expectedLabel("Colmi ring (SmartHealth)", "Colmi 戒指（SmartHealth）"))
     }
 
     func testColmiR11ReusesYawellR11Image() {
@@ -798,7 +798,7 @@ final class PairingMatchingTests: XCTestCase {
         XCTAssertEqual(WearableModel.colmiR11CRP.supportLevel, .limited)
         XCTAssertNil(RingAppVariant(family: .crp), "single-firmware family — no app picker")
         XCTAssertTrue(WearableModel.colmiR11CRP.appVariants.isEmpty)
-        XCTAssertEqual(RingDeviceType.crp.displayName, "Colmi / Moyoung ring (CRP)")
+        XCTAssertEqual(RingDeviceType.crp.displayName, expectedLabel("Colmi / Moyoung ring (CRP)", "Colmi / Moyoung 戒指（CRP）"))
     }
 
     /// The CRP card reuses the Yawell R11 art (same physical ring as the QRing-firmware `colmiR11`).
@@ -829,7 +829,7 @@ final class PairingMatchingTests: XCTestCase {
             XCTAssertEqual(model.supportLevel, expected, model.displayName)
             XCTAssertEqual(
                 model.supportLevel.badgeLabel,
-                expected == .limited ? "Limited support" : nil,
+                expected == .limited ? expectedLabel("Limited support", "部分支持") : nil,
                 model.displayName
             )
         }
@@ -851,9 +851,9 @@ final class PairingMatchingTests: XCTestCase {
         }
         // The one we tried is named first — the sentence is "didn't answer as a <tried> ring".
         XCTAssertTrue(RingConnectFailure.message(family: .colmiSmartHealth)
-            .hasPrefix("This ring didn't answer as a SmartHealth ring."))
+            .hasPrefix(expectedLabel("This ring didn't answer as a SmartHealth ring.", "戒指未响应 SmartHealth 协议。")))
         XCTAssertTrue(RingConnectFailure.message(family: .colmiR02)
-            .hasPrefix("This ring didn't answer as a QRing ring."))
+            .hasPrefix(expectedLabel("This ring didn't answer as a QRing ring.", "戒指未响应 QRing 协议。")))
     }
 
     /// A single-firmware family has no other app to suggest, so it must not offer one.

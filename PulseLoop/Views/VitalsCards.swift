@@ -130,14 +130,14 @@ struct VitalBloodPressureCard: View {
                 // of the cluttered concentric dual ring.
                 HStack(spacing: 16) {
                     ringColumn(
-                        title: "Systolic",
+                        title: String(localized: "Systolic"),
                         value: systolic!,
                         domain: 80...190,
                         zones: systolicZones,
                         fallback: PulseColors.bloodPressure
                     )
                     ringColumn(
-                        title: "Diastolic",
+                        title: String(localized: "Diastolic"),
                         value: diastolic!,
                         domain: 50...130,
                         zones: diastolicZones,
@@ -215,27 +215,27 @@ struct VitalEmptyState: View {
 
     private var title: String {
         switch metric {
-        case .heartRate: return "No heart rate yet"
-        case .spo2: return "No oxygen readings yet"
-        case .hrv: return "Building baseline"
-        case .bloodPressure: return "No BP estimate yet"
-        case .stress: return "No stress data yet"
-        case .fatigue: return "No fatigue score yet"
-        case .glucose: return "No glucose estimate yet"
-        case .temperature: return "No temperature yet"
+        case .heartRate: return String(localized: "No heart rate yet")
+        case .spo2: return String(localized: "No oxygen readings yet")
+        case .hrv: return String(localized: "Building baseline")
+        case .bloodPressure: return String(localized: "No BP estimate yet")
+        case .stress: return String(localized: "No stress data yet")
+        case .fatigue: return String(localized: "No fatigue score yet")
+        case .glucose: return String(localized: "No glucose estimate yet")
+        case .temperature: return String(localized: "No temperature yet")
         }
     }
 
     private var action: String {
         switch metric {
-        case .heartRate: return "Take a reading to start your trend."
-        case .spo2: return "Measure SpO₂ to start your trend."
-        case .hrv: return "Wear your ring overnight to learn your baseline."
-        case .bloodPressure: return "Take a combined measurement and sync."
-        case .stress: return "Wear the ring through the day and sync."
-        case .fatigue: return "Sync your ring to see today's score."
-        case .glucose: return "Estimated from your profile — set it in Settings → Profile."
-        case .temperature: return "Trends appear after overnight wear."
+        case .heartRate: return String(localized: "Take a reading to start your trend.")
+        case .spo2: return String(localized: "Measure SpO₂ to start your trend.")
+        case .hrv: return String(localized: "Wear your ring overnight to learn your baseline.")
+        case .bloodPressure: return String(localized: "Take a combined measurement and sync.")
+        case .stress: return String(localized: "Wear the ring through the day and sync.")
+        case .fatigue: return String(localized: "Sync your ring to see today's score.")
+        case .glucose: return String(localized: "Estimated from your profile — set it in Settings → Profile.")
+        case .temperature: return String(localized: "Trends appear after overnight wear.")
         }
     }
 }
