@@ -44,6 +44,9 @@ struct WearableSettingsView: View {
                         FormValueRow(title: "Battery") { Text(batteryPercent.map { "\($0)%" } ?? "--").foregroundStyle(PulseColors.textMuted) }
                         FormValueRow(title: "Last synced") { Text(lastSyncedLabel).foregroundStyle(PulseColors.textMuted) }
                     }
+                    if ble.isTouchR08 {
+                        R08TouchPanel(touch: ble.r08Touch, syncing: coordinator.isSyncing)
+                    }
                     BatteryHistorySection()
                     SecondaryButton(title: "Sync now", systemImage: "clock.arrow.circlepath") { coordinator.syncNow() }
                     SecondaryButton(title: "Find ring", systemImage: "bell.fill") { coordinator.findRing() }

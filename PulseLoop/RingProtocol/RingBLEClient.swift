@@ -100,7 +100,10 @@ final class RingBLEClient: NSObject {
     }
 
     // MARK: Observable state (read by SwiftUI)
-    private(set) var state: RingConnectionState = .idle
+    let r08Touch = R08Touch()
+    private(set) var state: RingConnectionState = .idle {
+        didSet { if state != .connected { r08Touch.end() } }
+    }
     private(set) var discovered: [DiscoveredRing] = []
     private(set) var batteryPercent: Int?
     private(set) var isBluetoothReady = false
@@ -326,6 +329,12 @@ final class RingBLEClient: NSObject {
         activeCapabilities = []
         activeAdvertisedName = nil
         publish(.deviceForgotten)
+    }
+
+    var isTouchR08: Bool {
+        state == .connected && activeDeviceType == .colmiR02 &&
+            activeWearableModelID == WearableModel.colmiR08.id &&
+            (activeAdvertisedName ?? peripheral?.name ?? "").uppercased().hasPrefix("R08_")
     }
 
     /// Queue a logical command for writing. The active driver's framing (padding/checksum) is applied
@@ -1010,6 +1019,9 @@ extension RingBLEClient: CBPeripheralDelegate {
             // engine's commands are already in the queue and "head" would mean jumping them too.
             prependWrites(driver.immediatePostSubscriptionCommands())
             onConnected?()
+            if isTouchR08 {
+                r08Touch.start(self, id: peripheral.identifier)
+            }
             pumpWrites()
         }
     }
@@ -1038,6 +1050,10 @@ extension RingBLEClient: CBPeripheralDelegate {
                 return
             }
             guard let driver = activeDriver, driver.notifyUUIDs.contains(characteristic.uuid) else { return }
+            if error == nil, isTouchR08, peripheral === self.peripheral,
+               characteristic.uuid == CBUUID(string: ColmiUUIDs.notifyV1), value.first == 0x3B {
+                r08Touch.receive(value)
+            }
             // Capture before decoding: fragmented, malformed and multi-frame notifications each
             // occupy exactly one trace row. Decoded consumers use their own event channel.
             RingNotificationDelivery.receive(value,
