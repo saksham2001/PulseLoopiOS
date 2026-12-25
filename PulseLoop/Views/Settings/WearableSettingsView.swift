@@ -45,7 +45,9 @@ struct WearableSettingsView: View {
                         FormValueRow(title: "Last synced") { Text(lastSyncedLabel).foregroundStyle(PulseColors.textMuted) }
                     }
                     if ble.isTouchR08 {
-                        R08TouchPanel(touch: ble.r08Touch, syncing: coordinator.isSyncing)
+                        SecondaryButton(title: String(localized: "Ring touch"), systemImage: "hand.tap") {
+                            path.append(AppRoute.settingsRingTouch)
+                        }
                     }
                     BatteryHistorySection()
                     SecondaryButton(title: "Sync now", systemImage: "clock.arrow.circlepath") { coordinator.syncNow() }

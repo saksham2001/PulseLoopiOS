@@ -20,15 +20,23 @@ final class R08TouchTests: XCTestCase {
         XCTAssertEqual(R08TouchConfig.read, Data([0x3B, 1, 0]))
     }
 
-    func testActivationRequiresFreshArmAndCanOnlyFireOnce() {
+    func testRingTapThenHold() {
         var gate = R08Gate()
-        XCTAssertFalse(gate.consume(at: 2))
-        gate.arm(at: 3)
-        XCTAssertFalse(gate.consume(at: 3.1))
-        gate.arm(at: 4)
-        XCTAssertFalse(gate.consume(at: 10))
-        gate.arm(at: 12)
-        XCTAssertTrue(gate.consume(at: 13.5))
-        XCTAssertFalse(gate.consume(at: 13.6))
+        XCTAssertFalse(gate.accept(4, at: 1))
+        XCTAssertFalse(gate.accept(3, at: 2))
+        XCTAssertTrue(gate.accept(4, at: 4.22))
+        XCTAssertFalse(gate.accept(4, at: 5))
+        XCTAssertFalse(gate.accept(3, at: 7))
+        XCTAssertFalse(gate.accept(2, at: 8))
+        XCTAssertFalse(gate.accept(4, at: 9))
+        XCTAssertFalse(gate.accept(3, at: 12))
+        XCTAssertFalse(gate.accept(4, at: 17))
+    }
+
+    func testActionMask() {
+        let supported = R08Action.allCases.filter { $0.bit & 0xAF != 0 }
+        XCTAssertEqual(supported, [.music, .video, .reading, .camera, .game])
+        XCTAssertFalse(R08TouchConfig(mode: 255, minutes: 1).supported)
+        XCTAssertFalse(R08TouchConfig(mode: 9, minutes: 0).supported)
     }
 }

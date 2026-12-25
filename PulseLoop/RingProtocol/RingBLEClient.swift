@@ -1051,7 +1051,7 @@ extension RingBLEClient: CBPeripheralDelegate {
             }
             guard let driver = activeDriver, driver.notifyUUIDs.contains(characteristic.uuid) else { return }
             if error == nil, isTouchR08, peripheral === self.peripheral,
-               characteristic.uuid == CBUUID(string: ColmiUUIDs.notifyV1), value.first == 0x3B {
+               characteristic.uuid == CBUUID(string: ColmiUUIDs.notifyV1) {
                 r08Touch.receive(value)
             }
             // Capture before decoding: fragmented, malformed and multi-frame notifications each
