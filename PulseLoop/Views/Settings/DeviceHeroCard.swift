@@ -205,10 +205,13 @@ struct DeviceHeroCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        // Keep the hero independent of glass morphing as the reconnect control appears.
-        .background(PulseColors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        // Inside the glass, so the card is never drawn shorter than its content.
         .fixedSize(horizontal: false, vertical: true)
-        .transaction { transaction in transaction.animation = nil }
+        // Liquid glass hero card. The container lets the card glass and the inner
+        // Connect-pill glass coexist as one managed group (glass can't sample glass,
+        // so a bare nested glass would render flat).
+        .pulseGlass(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .pulseGlassContainer(spacing: 24)
     }
 
     private func cardAccessibilityLabel(_ status: DeviceHeroStatus) -> String {
