@@ -85,9 +85,11 @@ struct MqttSettingsView: View {
 
     @ViewBuilder private var masterGroup: some View {
         SettingsGroup(
-            footer: "Publishes your ring's vitals, sleep, steps, and live workout status to an MQTT broker with Home Assistant auto-discovery."
+            footer: String(localized:
+                "Publishes your ring's vitals, sleep, steps, and live workout status to an MQTT broker with Home Assistant auto-discovery."
+            )
         ) {
-            FormToggleRow(title: "Enable MQTT", isOn: Binding(
+            FormToggleRow(title: String(localized: "Enable MQTT"), isOn: Binding(
                 get: { store.prefs.enabled },
                 set: { enabled in
                     saveForm()
@@ -99,8 +101,8 @@ struct MqttSettingsView: View {
     }
 
     @ViewBuilder private var brokerGroup: some View {
-        SettingsGroup(header: "Broker") {
-            FormMenuRow(title: "Transport", value: transport.label) {
+        SettingsGroup(header: String(localized: "Broker")) {
+            FormMenuRow(title: String(localized: "Transport"), value: transport.label) {
                 Picker("Transport", selection: Binding(
                     get: { transport },
                     set: { next in
@@ -118,10 +120,14 @@ struct MqttSettingsView: View {
                 }
             }
 
-            textFieldRow(title: "Host", placeholder: "broker.example.com", text: $host, keyboard: .URL)
-            textFieldRow(title: "Port", placeholder: String(transport.defaultPort(useTls: useTls)), text: $portText, keyboard: .numberPad)
+            textFieldRow(title: String(localized: "Host"), placeholder: "broker.example.com", text: $host, keyboard: .URL)
+            textFieldRow(
+                title: String(localized: "Port"),
+                placeholder: String(transport.defaultPort(useTls: useTls)),
+                text: $portText, keyboard: .numberPad
+            )
 
-            FormToggleRow(title: "Use TLS", isOn: Binding(
+            FormToggleRow(title: String(localized: "Use TLS"), isOn: Binding(
                 get: { useTls },
                 set: { next in
                     let oldDefault = String(transport.defaultPort(useTls: useTls))
@@ -134,31 +140,45 @@ struct MqttSettingsView: View {
             ))
 
             if transport == .websocket {
-                textFieldRow(title: "WebSocket Path", placeholder: "/mqtt", text: $wsPath, keyboard: .URL)
+                textFieldRow(title: String(localized: "WebSocket Path"), placeholder: "/mqtt", text: $wsPath, keyboard: .URL)
             }
 
-            textFieldRow(title: "Username", placeholder: "Optional", text: $username, keyboard: .asciiCapable)
-            secureFieldRow(title: "Password", placeholder: "Optional", text: $password)
+            textFieldRow(
+                title: String(localized: "Username"),
+                placeholder: String(localized: "Optional"),
+                text: $username, keyboard: .asciiCapable
+            )
+            secureFieldRow(title: String(localized: "Password"), placeholder: String(localized: "Optional"), text: $password)
         }
     }
 
     @ViewBuilder private var topicsGroup: some View {
         SettingsGroup(
-            header: "Home Assistant & Topics",
-            footer: "State topic: \(stateTopicPreview)"
+            header: String(localized: "Home Assistant & Topics"),
+            footer: String(localized: "State topic: \(stateTopicPreview)")
         ) {
-            textFieldRow(title: "Discovery Prefix", placeholder: "homeassistant", text: $discoveryPrefix, keyboard: .asciiCapable)
-            textFieldRow(title: "Base Topic", placeholder: "pulseloop", text: $baseTopic, keyboard: .asciiCapable)
-            textFieldRow(title: "Device Name", placeholder: "Optional override", text: $deviceNameOverride, keyboard: .default)
+            textFieldRow(
+                title: String(localized: "Discovery Prefix"),
+                placeholder: "homeassistant",
+                text: $discoveryPrefix, keyboard: .asciiCapable
+            )
+            textFieldRow(title: String(localized: "Base Topic"), placeholder: "pulseloop", text: $baseTopic, keyboard: .asciiCapable)
+            textFieldRow(
+                title: String(localized: "Device Name"),
+                placeholder: String(localized: "Optional override"),
+                text: $deviceNameOverride, keyboard: .default
+            )
         }
     }
 
     @ViewBuilder private var syncGroup: some View {
         SettingsGroup(
-            header: "Sync & Live Streaming",
-            footer: "Live streaming keeps a reusable broker session during workouts and syncs, throttled to every 5 seconds."
+            header: String(localized: "Sync & Live Streaming"),
+            footer: String(localized:
+                "Live streaming keeps a reusable broker session during workouts and syncs, throttled to every 5 seconds."
+            )
         ) {
-            FormMenuRow(title: "Sync Interval", value: intervalLabel(syncIntervalMinutes)) {
+            FormMenuRow(title: String(localized: "Sync Interval"), value: intervalLabel(syncIntervalMinutes)) {
                 Picker("Sync Interval", selection: Binding(
                     get: { syncIntervalMinutes },
                     set: { next in
@@ -172,7 +192,7 @@ struct MqttSettingsView: View {
                 }
             }
 
-            FormToggleRow(title: "Live Streaming", isOn: Binding(
+            FormToggleRow(title: String(localized: "Live Streaming"), isOn: Binding(
                 get: { liveStreamingEnabled },
                 set: { next in
                     liveStreamingEnabled = next
@@ -187,14 +207,14 @@ struct MqttSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsGroup {
                 actionRow(
-                    title: "Test Connection",
+                    title: String(localized: "Test Connection"),
                     busy: isTesting,
                     disabled: isTesting || isPublishing || isClearing
                 ) {
                     runTestConnection()
                 }
                 actionRow(
-                    title: "Publish Now",
+                    title: String(localized: "Publish Now"),
                     busy: isPublishing,
                     disabled: isTesting || isPublishing || isClearing
                 ) {
@@ -212,7 +232,7 @@ struct MqttSettingsView: View {
     }
 
     @ViewBuilder private var dangerGroup: some View {
-        SettingsGroup(footer: "Removes retained Home Assistant discovery configs and the state topic from the broker.") {
+        SettingsGroup(footer: String(localized: "Removes retained Home Assistant discovery configs and the state topic from the broker.")) {
             Button {
                 showClearConfirm = true
             } label: {
@@ -378,11 +398,11 @@ struct MqttSettingsView: View {
             isTesting = false
             switch result {
             case .success:
-                actionFeedback = ("Connection succeeded", false)
+                actionFeedback = (String(localized: "Connection succeeded"), false)
             case .failure(let reason):
                 actionFeedback = (reason, true)
             case .skipped:
-                actionFeedback = ("Skipped", true)
+                actionFeedback = (String(localized: "Skipped"), true)
             }
         }
     }
@@ -396,11 +416,11 @@ struct MqttSettingsView: View {
             isPublishing = false
             switch result {
             case .success(let msgs, let sensors, _):
-                actionFeedback = ("Published \(msgs) message(s) for \(sensors) sensor(s)", false)
+                actionFeedback = (String(localized: "Published \(msgs) message(s) for \(sensors) sensor(s)"), false)
             case .failure(let reason):
                 actionFeedback = (reason, true)
             case .skipped:
-                actionFeedback = ("Skipped — enable MQTT or pair a ring first", true)
+                actionFeedback = (String(localized: "Skipped — enable MQTT or pair a ring first"), true)
             }
         }
     }
@@ -414,11 +434,11 @@ struct MqttSettingsView: View {
             isClearing = false
             switch result {
             case .success(let msgs, _, _):
-                actionFeedback = ("Cleared \(msgs) retained topic(s)", false)
+                actionFeedback = (String(localized: "Cleared \(msgs) retained topic(s)"), false)
             case .failure(let reason):
                 actionFeedback = (reason, true)
             case .skipped:
-                actionFeedback = ("Skipped", true)
+                actionFeedback = (String(localized: "Skipped"), true)
             }
         }
     }
@@ -426,24 +446,25 @@ struct MqttSettingsView: View {
     private var status: (title: String, body: String) {
         let p = store.prefs
         if !p.enabled {
-            return ("Off", "Enable MQTT and configure your broker to stream ring data to Home Assistant.")
+            return (String(localized: "Off"),
+                String(localized: "Enable MQTT and configure your broker to stream ring data to Home Assistant."))
         }
         if let err = p.lastError, !err.isEmpty {
-            return ("Error", err)
+            return (String(localized: "Error"), err)
         }
         if let at = p.lastPublishAt, let summary = p.lastPublishSummary {
             let rel = RelativeDateTimeFormatter().localizedString(for: at, relativeTo: Date())
-            return ("Active", "Last published \(rel): \(summary)")
+            return (String(localized: "Active"), String(localized: "Last published \(rel): \(summary)"))
         }
         return p.isConfigured
-            ? ("Ready", "Configured for \(p.host):\(p.port) (\(p.transport.label)).")
-            : ("Incomplete", "Enter your broker host and port to start publishing.")
+            ? (String(localized: "Ready"), String(localized: "Configured for \(p.host):\(p.port) (\(p.transport.label))."))
+            : (String(localized: "Incomplete"), String(localized: "Enter your broker host and port to start publishing."))
     }
 
     private func intervalLabel(_ minutes: Int) -> String {
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
-        return hours == 1 ? "1 hour" : "\(hours) hours"
+        return hours == 1 ? String(localized: "1 hour") : String(localized: "\(hours) hours")
     }
 }
 

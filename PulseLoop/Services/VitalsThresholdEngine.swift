@@ -109,7 +109,7 @@ enum VitalsThresholdEngine {
         let worse = ZoneSeverity.worst(sysZone.severity, diaZone.severity)
         // Pick whichever axis produced the worse severity for the label/explanation.
         let primary = worse == sysZone.severity ? sysZone : diaZone
-        let confidence = hasCuffReference ? "Estimated" : "Estimated · calibrate with a cuff"
+        let confidence = hasCuffReference ? String(localized: "Estimated") : String(localized: "Estimated · calibrate with a cuff")
         return MetricInterpretation(
             primaryZone: primary,
             allZones: systolicZones(),
@@ -171,22 +171,22 @@ enum VitalsThresholdEngine {
         let lowSeverity: ZoneSeverity
         let lowExplanation: String
         if profile.usesBetaBlockers && !profile.athleteMode {
-            lowLabel = "Low (medication)"
+            lowLabel = String(localized: "Low (medication)")
             lowSeverity = .normal
-            lowExplanation = "Beta-blockers lower heart rate; this is expected on that medication."
+            lowExplanation = String(localized: "Beta-blockers lower heart rate; this is expected on that medication.")
         } else {
-            lowLabel = "Low"
+            lowLabel = String(localized: "Low")
             lowSeverity = .watch
-            lowExplanation = "Below your normal resting range. Often fine, but worth noting if you feel faint."
+            lowExplanation = String(localized: "Below your normal resting range. Often fine, but worth noting if you feel faint.")
         }
         let normalExplanation: String
         switch profile.hrZoneMode {
         case .custom where profile.hrCustomThresholds != nil:
-            normalExplanation = "Your custom normal range."
+            normalExplanation = String(localized: "Your custom normal range.")
         case .auto where personalized:
-            normalExplanation = "A typical range personalized from your resting heart rate."
+            normalExplanation = String(localized: "A typical range personalized from your resting heart rate.")
         default:
-            normalExplanation = "Most healthy adults rest between 50 and 90 bpm."
+            normalExplanation = String(localized: "Most healthy adults rest between 50 and 90 bpm.")
         }
         var zones = [
             MetricZone(id: "hr.low", label: lowLabel, lower: nil, upper: t.lowUpper,
@@ -194,21 +194,21 @@ enum VitalsThresholdEngine {
         ]
         var normalLower = t.lowUpper
         if let athleticUpper = t.athleticUpper {
-            zones.append(MetricZone(id: "hr.athletic", label: "Athletic", lower: t.lowUpper, upper: athleticUpper,
+            zones.append(MetricZone(id: "hr.athletic", label: String(localized: "Athletic"), lower: t.lowUpper, upper: athleticUpper,
                                     severity: .optimal, colorToken: .mint,
-                                    explanation: "A low resting heart rate is common with high fitness."))
+                                    explanation: String(localized: "A low resting heart rate is common with high fitness.")))
             normalLower = athleticUpper
         }
         zones.append(contentsOf: [
-            MetricZone(id: "hr.normal", label: "Normal", lower: normalLower, upper: t.elevatedStart,
+            MetricZone(id: "hr.normal", label: String(localized: "Normal"), lower: normalLower, upper: t.elevatedStart,
                        severity: .normal, colorToken: .metricAccent(.heartRate),
                        explanation: normalExplanation),
-            MetricZone(id: "hr.elevated", label: "Elevated", lower: t.elevatedStart, upper: t.highStart,
+            MetricZone(id: "hr.elevated", label: String(localized: "Elevated"), lower: t.elevatedStart, upper: t.highStart,
                        severity: .watch, colorToken: .amber,
-                       explanation: "Above your normal resting range. Activity, caffeine, or stress can raise it."),
-            MetricZone(id: "hr.high", label: "High", lower: t.highStart, upper: nil,
+                       explanation: String(localized: "Above your normal resting range. Activity, caffeine, or stress can raise it.")),
+            MetricZone(id: "hr.high", label: String(localized: "High"), lower: t.highStart, upper: nil,
                        severity: .high, colorToken: .deepRed,
-                       explanation: "Well above resting. Talk to a clinician if it persists at rest."),
+                       explanation: String(localized: "Well above resting. Talk to a clinician if it persists at rest.")),
         ])
         return zones
     }
@@ -220,20 +220,21 @@ enum VitalsThresholdEngine {
         // note it, rather than alarming on a normal-for-altitude reading.
         let highAltitude = (profile.altitudeMeters ?? 0) > 2000
         let watchUpper = highAltitude || profile.hasKnownLungCondition ? 93.0 : 95.0
-        let altitudeNote = highAltitude ? " Expected values are lower at altitude." : ""
+        let altitudeNote = highAltitude ? String(localized: " Expected values are lower at altitude.") : ""
         return [
-            MetricZone(id: "spo2.critical", label: "Very low", lower: nil, upper: 89,
+            MetricZone(id: "spo2.critical", label: String(localized: "Very low"), lower: nil, upper: 89,
                        severity: .critical, colorToken: .red,
-                       explanation: "An urgently low oxygen reading. Seek care if you also feel unwell.\(altitudeNote)"),
-            MetricZone(id: "spo2.high", label: "Low", lower: 89, upper: 93,
+                       explanation: String(localized: "An urgently low oxygen reading. Seek care if you also feel unwell.") + altitudeNote),
+            MetricZone(id: "spo2.high", label: String(localized: "Low"), lower: 89, upper: 93,
                        severity: .high, colorToken: .orange,
-                       explanation: "Low blood oxygen. Re-measure when still; talk to a clinician if persistent.\(altitudeNote)"),
-            MetricZone(id: "spo2.watch", label: "Slightly low", lower: 93, upper: watchUpper,
+                       explanation: String(localized:
+                           "Low blood oxygen. Re-measure when still; talk to a clinician if persistent.") + altitudeNote),
+            MetricZone(id: "spo2.watch", label: String(localized: "Slightly low"), lower: 93, upper: watchUpper,
                        severity: .watch, colorToken: .amber,
-                       explanation: "Slightly below the typical range.\(altitudeNote)"),
-            MetricZone(id: "spo2.normal", label: "Normal", lower: watchUpper, upper: nil,
+                       explanation: String(localized: "Slightly below the typical range.") + altitudeNote),
+            MetricZone(id: "spo2.normal", label: String(localized: "Normal"), lower: watchUpper, upper: nil,
                        severity: .normal, colorToken: .cyan,
-                       explanation: "A normal blood-oxygen level is 95–100%.\(altitudeNote)"),
+                       explanation: String(localized: "A normal blood-oxygen level is 95–100%.") + altitudeNote),
         ]
     }
 
@@ -242,25 +243,25 @@ enum VitalsThresholdEngine {
     private static func hrvZones(baseline: BaselineStats?) -> [MetricZone] {
         guard let baseline, baseline.isEstablished, baseline.standardDeviation > 0 else {
             // No baseline yet → show the metric's own purple accent (not a gray "unknown" color).
-            return [MetricZone(id: "hrv.building", label: "Building baseline", lower: nil, upper: nil,
+            return [MetricZone(id: "hrv.building", label: String(localized: "Building baseline"), lower: nil, upper: nil,
                                severity: .unknown, colorToken: .metricAccent(.hrv),
-                               explanation: "HRV is personal. Wear your ring for about a week to learn your baseline.")]
+                               explanation: String(localized: "HRV is personal. Wear your ring for about a week to learn your baseline."))]
         }
         let mean = baseline.mean
         let sd = baseline.standardDeviation
         return [
-            MetricZone(id: "hrv.below", label: "Below baseline", lower: nil, upper: mean - sd,
+            MetricZone(id: "hrv.below", label: String(localized: "Below baseline"), lower: nil, upper: mean - sd,
                        severity: .high, colorToken: .amber,
-                       explanation: "Notably below your typical HRV — often linked to stress, poor sleep, or strain."),
-            MetricZone(id: "hrv.slightlyBelow", label: "Slightly below", lower: mean - sd, upper: mean - 0.5 * sd,
+                       explanation: String(localized: "Notably below your typical HRV — often linked to stress, poor sleep, or strain.")),
+            MetricZone(id: "hrv.slightlyBelow", label: String(localized: "Slightly below"), lower: mean - sd, upper: mean - 0.5 * sd,
                        severity: .watch, colorToken: .softAmber,
-                       explanation: "A little below your usual range."),
-            MetricZone(id: "hrv.near", label: "Near baseline", lower: mean - 0.5 * sd, upper: mean + 0.5 * sd,
+                       explanation: String(localized: "A little below your usual range.")),
+            MetricZone(id: "hrv.near", label: String(localized: "Near baseline"), lower: mean - 0.5 * sd, upper: mean + 0.5 * sd,
                        severity: .normal, colorToken: .metricAccent(.hrv),
-                       explanation: "Around your personal baseline."),
-            MetricZone(id: "hrv.above", label: "Above baseline", lower: mean + 0.5 * sd, upper: nil,
+                       explanation: String(localized: "Around your personal baseline.")),
+            MetricZone(id: "hrv.above", label: String(localized: "Above baseline"), lower: mean + 0.5 * sd, upper: nil,
                        severity: .optimal, colorToken: .mint,
-                       explanation: "Above your typical HRV — often a sign of good recovery."),
+                       explanation: String(localized: "Above your typical HRV — often a sign of good recovery.")),
         ]
     }
 
@@ -271,17 +272,19 @@ enum VitalsThresholdEngine {
             let zone = zones[0]
             return MetricInterpretation(
                 primaryZone: zone, allZones: zones, displayLabel: zone.label,
-                explanation: zone.explanation, confidenceLabel: "Building baseline", isEstimated: false
+                explanation: zone.explanation, confidenceLabel: String(localized: "Building baseline"), isEstimated: false
             )
         }
         let zone = zone(containing: value, in: zones)
         let deltaPct = baseline.mean > 0 ? (value - baseline.mean) / baseline.mean * 100 : 0
         let delta = abs(Int(deltaPct.rounded()))
-        let direction = deltaPct >= 0 ? "above" : "below"
+        let comparison = deltaPct >= 0
+            ? String(localized: "\(delta)% above baseline")
+            : String(localized: "\(delta)% below baseline")
         return MetricInterpretation(
             primaryZone: zone, allZones: zones, displayLabel: zone.label,
             explanation: zone.explanation,
-            confidenceLabel: delta == 0 ? "At baseline" : "\(delta)% \(direction) baseline",
+            confidenceLabel: delta == 0 ? String(localized: "At baseline") : comparison,
             isEstimated: false
         )
     }
@@ -290,27 +293,30 @@ enum VitalsThresholdEngine {
 
     private static func stressZones() -> [MetricZone] {
         [
-            MetricZone(id: "stress.calm", label: "Calm", lower: nil, upper: 26,
-                       severity: .optimal, colorToken: .mint, explanation: "Low stress score — relaxed."),
-            MetricZone(id: "stress.normal", label: "Normal", lower: 26, upper: 51,
-                       severity: .normal, colorToken: .cyan, explanation: "A typical daytime stress score."),
-            MetricZone(id: "stress.elevated", label: "Elevated", lower: 51, upper: 76,
-                       severity: .watch, colorToken: .amber, explanation: "Elevated stress — consider a short break."),
-            MetricZone(id: "stress.high", label: "High", lower: 76, upper: nil,
-                       severity: .high, colorToken: .red, explanation: "High stress score. Wellness estimate, not a diagnosis."),
+            MetricZone(id: "stress.calm", label: String(localized: "Calm"), lower: nil, upper: 26,
+                       severity: .optimal, colorToken: .mint, explanation: String(localized: "Low stress score — relaxed.")),
+            MetricZone(id: "stress.normal", label: String(localized: "Normal"), lower: 26, upper: 51,
+                       severity: .normal, colorToken: .cyan, explanation: String(localized: "A typical daytime stress score.")),
+            MetricZone(id: "stress.elevated", label: String(localized: "Elevated"), lower: 51, upper: 76,
+                       severity: .watch, colorToken: .amber, explanation: String(localized: "Elevated stress — consider a short break.")),
+            MetricZone(id: "stress.high", label: String(localized: "High"), lower: 76, upper: nil,
+                       severity: .high, colorToken: .red,
+                       explanation: String(localized: "High stress score. Wellness estimate, not a diagnosis.")),
         ]
     }
 
     private static func fatigueZones() -> [MetricZone] {
         [
-            MetricZone(id: "fatigue.fresh", label: "Fresh", lower: nil, upper: 25,
-                       severity: .optimal, colorToken: .mint, explanation: "Low fatigue — well recovered."),
-            MetricZone(id: "fatigue.mild", label: "Mild", lower: 25, upper: 50,
-                       severity: .normal, colorToken: .cyan, explanation: "Mild fatigue."),
-            MetricZone(id: "fatigue.tired", label: "Tired", lower: 50, upper: 75,
-                       severity: .watch, colorToken: .amber, explanation: "Tired — consider lighter activity and good sleep."),
-            MetricZone(id: "fatigue.high", label: "High fatigue", lower: 75, upper: nil,
-                       severity: .high, colorToken: .red, explanation: "High fatigue score. Wellness estimate from the ring."),
+            MetricZone(id: "fatigue.fresh", label: String(localized: "Fresh"), lower: nil, upper: 25,
+                       severity: .optimal, colorToken: .mint, explanation: String(localized: "Low fatigue — well recovered.")),
+            MetricZone(id: "fatigue.mild", label: String(localized: "Mild"), lower: 25, upper: 50,
+                       severity: .normal, colorToken: .cyan, explanation: String(localized: "Mild fatigue.")),
+            MetricZone(id: "fatigue.tired", label: String(localized: "Tired"), lower: 50, upper: 75,
+                       severity: .watch, colorToken: .amber,
+                       explanation: String(localized: "Tired — consider lighter activity and good sleep.")),
+            MetricZone(id: "fatigue.high", label: String(localized: "High fatigue"), lower: 75, upper: nil,
+                       severity: .high, colorToken: .red,
+                       explanation: String(localized: "High fatigue score. Wellness estimate from the ring.")),
         ]
     }
 
@@ -322,34 +328,38 @@ enum VitalsThresholdEngine {
 
     private static func systolicZones() -> [MetricZone] {
         [
-            MetricZone(id: "bp.sys.low", label: "Low", lower: nil, upper: 90,
-                       severity: .watch, colorToken: .blue, explanation: "Low systolic pressure (below 90)."),
-            MetricZone(id: "bp.sys.normal", label: "Normal", lower: 90, upper: 120,
-                       severity: .normal, colorToken: .mint, explanation: "Normal blood pressure is below 120/80."),
-            MetricZone(id: "bp.sys.elevated", label: "Elevated", lower: 120, upper: 130,
-                       severity: .watch, colorToken: .amber, explanation: "Elevated systolic (120–129)."),
-            MetricZone(id: "bp.sys.stage1", label: "Stage 1", lower: 130, upper: 140,
-                       severity: .high, colorToken: .orange, explanation: "Stage 1 hypertension range (systolic 130–139)."),
-            MetricZone(id: "bp.sys.stage2", label: "Stage 2", lower: 140, upper: 180,
-                       severity: .high, colorToken: .red, explanation: "Stage 2 hypertension range (systolic ≥140)."),
-            MetricZone(id: "bp.sys.crisis", label: "Severe", lower: 180, upper: nil,
-                       severity: .critical, colorToken: .red, explanation: "Severe range (systolic >180). Seek care if confirmed."),
+            MetricZone(id: "bp.sys.low", label: String(localized: "Low"), lower: nil, upper: 90,
+                       severity: .watch, colorToken: .blue, explanation: String(localized: "Low systolic pressure (below 90).")),
+            MetricZone(id: "bp.sys.normal", label: String(localized: "Normal"), lower: 90, upper: 120,
+                       severity: .normal, colorToken: .mint, explanation: String(localized: "Normal blood pressure is below 120/80.")),
+            MetricZone(id: "bp.sys.elevated", label: String(localized: "Elevated"), lower: 120, upper: 130,
+                       severity: .watch, colorToken: .amber, explanation: String(localized: "Elevated systolic (120–129).")),
+            MetricZone(id: "bp.sys.stage1", label: String(localized: "Stage 1"), lower: 130, upper: 140,
+                       severity: .high, colorToken: .orange,
+                       explanation: String(localized: "Stage 1 hypertension range (systolic 130–139).")),
+            MetricZone(id: "bp.sys.stage2", label: String(localized: "Stage 2"), lower: 140, upper: 180,
+                       severity: .high, colorToken: .red, explanation: String(localized: "Stage 2 hypertension range (systolic ≥140).")),
+            MetricZone(id: "bp.sys.crisis", label: String(localized: "Severe"), lower: 180, upper: nil,
+                       severity: .critical, colorToken: .red,
+                       explanation: String(localized: "Severe range (systolic >180). Seek care if confirmed.")),
         ]
     }
 
     private static func diastolicZones() -> [MetricZone] {
         [
-            MetricZone(id: "bp.dia.low", label: "Low", lower: nil, upper: 60,
-                       severity: .watch, colorToken: .blue, explanation: "Low diastolic pressure (below 60)."),
-            MetricZone(id: "bp.dia.normal", label: "Normal", lower: 60, upper: 80,
-                       severity: .normal, colorToken: .mint, explanation: "Normal diastolic is below 80."),
+            MetricZone(id: "bp.dia.low", label: String(localized: "Low"), lower: nil, upper: 60,
+                       severity: .watch, colorToken: .blue, explanation: String(localized: "Low diastolic pressure (below 60).")),
+            MetricZone(id: "bp.dia.normal", label: String(localized: "Normal"), lower: 60, upper: 80,
+                       severity: .normal, colorToken: .mint, explanation: String(localized: "Normal diastolic is below 80.")),
             // Note: there is no diastolic "Elevated" category — 80–89 is already Stage 1 by AHA.
-            MetricZone(id: "bp.dia.stage1", label: "Stage 1", lower: 80, upper: 90,
-                       severity: .high, colorToken: .orange, explanation: "Stage 1 hypertension range (diastolic 80–89)."),
-            MetricZone(id: "bp.dia.stage2", label: "Stage 2", lower: 90, upper: 120,
-                       severity: .high, colorToken: .red, explanation: "Stage 2 hypertension range (diastolic ≥90)."),
-            MetricZone(id: "bp.dia.crisis", label: "Severe", lower: 120, upper: nil,
-                       severity: .critical, colorToken: .red, explanation: "Severe range (diastolic >120). Seek care if confirmed."),
+            MetricZone(id: "bp.dia.stage1", label: String(localized: "Stage 1"), lower: 80, upper: 90,
+                       severity: .high, colorToken: .orange,
+                       explanation: String(localized: "Stage 1 hypertension range (diastolic 80–89).")),
+            MetricZone(id: "bp.dia.stage2", label: String(localized: "Stage 2"), lower: 90, upper: 120,
+                       severity: .high, colorToken: .red, explanation: String(localized: "Stage 2 hypertension range (diastolic ≥90).")),
+            MetricZone(id: "bp.dia.crisis", label: String(localized: "Severe"), lower: 120, upper: nil,
+                       severity: .critical, colorToken: .red,
+                       explanation: String(localized: "Severe range (diastolic >120). Seek care if confirmed.")),
         ]
     }
 
@@ -359,37 +369,45 @@ enum VitalsThresholdEngine {
         switch context {
         case .fasting:
             return [
-                MetricZone(id: "glucose.low", label: "Low", lower: nil, upper: 70,
-                           severity: .high, colorToken: .red, explanation: "Below 70 mg/dL is low."),
-                MetricZone(id: "glucose.normal", label: "Normal", lower: 70, upper: 100,
-                           severity: .normal, colorToken: .mint, explanation: "Fasting normal is up to 99 mg/dL."),
-                MetricZone(id: "glucose.elevated", label: "Elevated", lower: 100, upper: 126,
-                           severity: .watch, colorToken: .amber, explanation: "Fasting 100–125 is above the typical range."),
-                MetricZone(id: "glucose.high", label: "High", lower: 126, upper: nil,
-                           severity: .high, colorToken: .red, explanation: "Fasting ≥126. Talk to a clinician if confirmed by a meter."),
+                MetricZone(id: "glucose.low", label: String(localized: "Low"), lower: nil, upper: 70,
+                           severity: .high, colorToken: .red, explanation: String(localized: "Below 70 mg/dL is low.")),
+                MetricZone(id: "glucose.normal", label: String(localized: "Normal"), lower: 70, upper: 100,
+                           severity: .normal, colorToken: .mint, explanation: String(localized: "Fasting normal is up to 99 mg/dL.")),
+                MetricZone(id: "glucose.elevated", label: String(localized: "Elevated"), lower: 100, upper: 126,
+                           severity: .watch, colorToken: .amber,
+                           explanation: String(localized: "Fasting 100–125 is above the typical range.")),
+                MetricZone(id: "glucose.high", label: String(localized: "High"), lower: 126, upper: nil,
+                           severity: .high, colorToken: .red,
+                           explanation: String(localized: "Fasting ≥126. Talk to a clinician if confirmed by a meter.")),
             ]
         case .postMeal:
             return [
-                MetricZone(id: "glucose.low", label: "Low", lower: nil, upper: 70,
-                           severity: .high, colorToken: .red, explanation: "Below 70 mg/dL is low."),
-                MetricZone(id: "glucose.normal", label: "Normal", lower: 70, upper: 140,
-                           severity: .normal, colorToken: .mint, explanation: "Two-hour post-meal normal is up to 140 mg/dL."),
-                MetricZone(id: "glucose.elevated", label: "Elevated", lower: 140, upper: 200,
-                           severity: .watch, colorToken: .amber, explanation: "Two-hour 140–199 is above the typical range."),
-                MetricZone(id: "glucose.high", label: "High", lower: 200, upper: nil,
-                           severity: .high, colorToken: .red, explanation: "Two-hour ≥200. Confirm with a meter and a clinician."),
+                MetricZone(id: "glucose.low", label: String(localized: "Low"), lower: nil, upper: 70,
+                           severity: .high, colorToken: .red, explanation: String(localized: "Below 70 mg/dL is low.")),
+                MetricZone(id: "glucose.normal", label: String(localized: "Normal"), lower: 70, upper: 140,
+                           severity: .normal, colorToken: .mint,
+                           explanation: String(localized: "Two-hour post-meal normal is up to 140 mg/dL.")),
+                MetricZone(id: "glucose.elevated", label: String(localized: "Elevated"), lower: 140, upper: 200,
+                           severity: .watch, colorToken: .amber,
+                           explanation: String(localized: "Two-hour 140–199 is above the typical range.")),
+                MetricZone(id: "glucose.high", label: String(localized: "High"), lower: 200, upper: nil,
+                           severity: .high, colorToken: .red,
+                           explanation: String(localized: "Two-hour ≥200. Confirm with a meter and a clinician.")),
             ]
         default:
             // Unknown / random context: conservative labels, NO "prediabetes"/"diabetes" wording.
             return [
-                MetricZone(id: "glucose.low", label: "Low", lower: nil, upper: 70,
-                           severity: .high, colorToken: .red, explanation: "Below 70 mg/dL is low."),
-                MetricZone(id: "glucose.typical", label: "Typical", lower: 70, upper: 140,
-                           severity: .normal, colorToken: .mint, explanation: "Within a typical range for a non-fasting reading."),
-                MetricZone(id: "glucose.elevated", label: "Elevated", lower: 140, upper: 200,
-                           severity: .watch, colorToken: .amber, explanation: "Above the typical range. Context (meals) affects this."),
-                MetricZone(id: "glucose.veryHigh", label: "Very high", lower: 200, upper: nil,
-                           severity: .high, colorToken: .red, explanation: "A high reading regardless of context. Confirm with a meter."),
+                MetricZone(id: "glucose.low", label: String(localized: "Low"), lower: nil, upper: 70,
+                           severity: .high, colorToken: .red, explanation: String(localized: "Below 70 mg/dL is low.")),
+                MetricZone(id: "glucose.typical", label: String(localized: "Typical"), lower: 70, upper: 140,
+                           severity: .normal, colorToken: .mint,
+                           explanation: String(localized: "Within a typical range for a non-fasting reading.")),
+                MetricZone(id: "glucose.elevated", label: String(localized: "Elevated"), lower: 140, upper: 200,
+                           severity: .watch, colorToken: .amber,
+                           explanation: String(localized: "Above the typical range. Context (meals) affects this.")),
+                MetricZone(id: "glucose.veryHigh", label: String(localized: "Very high"), lower: 200, upper: nil,
+                           severity: .high, colorToken: .red,
+                           explanation: String(localized: "A high reading regardless of context. Confirm with a meter.")),
             ]
         }
     }
@@ -402,7 +420,7 @@ enum VitalsThresholdEngine {
         return MetricInterpretation(
             primaryZone: zone, allZones: zones, displayLabel: zone.label,
             explanation: zone.explanation,
-            confidenceLabel: "Estimated — not for dosing or diagnosis",
+            confidenceLabel: String(localized: "Estimated — not for dosing or diagnosis"),
             isEstimated: true
         )
     }
@@ -413,13 +431,14 @@ enum VitalsThresholdEngine {
         // Skin (not core) temperature; ring values run cooler than oral. Trend matters more than
         // absolute, so we keep a single soft "typical" band and flag extremes only.
         [
-            MetricZone(id: "temp.low", label: "Cool", lower: nil, upper: 31,
-                       severity: .watch, colorToken: .blue, explanation: "Cooler than typical skin temperature."),
-            MetricZone(id: "temp.normal", label: "Typical", lower: 31, upper: 36,
+            MetricZone(id: "temp.low", label: String(localized: "Cool"), lower: nil, upper: 31,
+                       severity: .watch, colorToken: .blue, explanation: String(localized: "Cooler than typical skin temperature.")),
+            MetricZone(id: "temp.normal", label: String(localized: "Typical"), lower: 31, upper: 36,
                        severity: .normal, colorToken: .metricAccent(.temperature),
-                       explanation: "A typical skin-temperature range from the ring."),
-            MetricZone(id: "temp.high", label: "Warm", lower: 36, upper: nil,
-                       severity: .watch, colorToken: .amber, explanation: "Warmer than typical. Trends matter more than a single reading."),
+                       explanation: String(localized: "A typical skin-temperature range from the ring.")),
+            MetricZone(id: "temp.high", label: String(localized: "Warm"), lower: 36, upper: nil,
+                       severity: .watch, colorToken: .amber,
+                       explanation: String(localized: "Warmer than typical. Trends matter more than a single reading.")),
         ]
     }
 

@@ -18,12 +18,12 @@ struct GoalsSettingsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 GoalEditorView(draft: $draft, units: units)
-                PrimaryButton(title: "Save goals", systemImage: "checkmark", action: save)
+                PrimaryButton(title: String(localized: "Save goals"), systemImage: "checkmark", action: save)
             }
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Goals")
+        .pageChrome(String(localized: "Goals"))
         .onAppear(perform: loadIfNeeded)
     }
 

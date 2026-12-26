@@ -47,19 +47,21 @@ enum VitalsCardFactory {
         let interp = latest.map { VitalsThresholdEngine.interpret(value: $0, metric: .heartRate, profile: profile) }
 
         let valueText = TodayInsights.hrRangeLabel(samples, latest)
-        let resting = inputs.summary?.restingHeartRateEstimate.map { "Resting \(Int($0))" } ?? "Resting calibrating"
-        let peak = inputs.summary?.peakHeartRateToday.map { "Peak \(Int($0))" } ?? "Peak —"
+        let resting = inputs.summary?.restingHeartRateEstimate.map {
+            String(localized: "Resting \(Int($0))")
+        } ?? String(localized: "Resting calibrating")
+        let peak = inputs.summary?.peakHeartRateToday.map { String(localized: "Peak \(Int($0))") } ?? String(localized: "Peak —")
         let chart = ChartSampleBuilder.from(samples, quality: quality)
         let domain = clampedDomain(samples, fallback: 40...140, pad: 8, hardLower: 40, hardUpper: 220)
         return VitalCardViewModel(
             metric: .heartRate, title: MetricKind.heartRate.title,
-            valueText: valueText, unitText: latest != nil ? "bpm range" : nil,
-            statusText: interp?.displayLabel ?? "No reading", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            valueText: valueText, unitText: latest != nil ? String(localized: "bpm range") : nil,
+            statusText: interp?.displayLabel ?? String(localized: "No reading"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
             subtitleText: "\(resting) · \(peak)",
             samples: chart, zones: VitalsThresholdEngine.zones(for: .heartRate, profile: profile),
             yDomain: domain, referenceBands: bands(for: .heartRate, profile: profile, domain: domain),
             dashedRules: [],
-            trend: TrendSummary.compute(samples: chart, metric: .heartRate, unitLabel: "bpm"),
+            trend: TrendSummary.compute(samples: chart, metric: .heartRate, unitLabel: String(localized: "bpm")),
             sourceQuality: quality, isEstimated: false, confidenceLabel: nil,
             lastUpdatedText: lastUpdated(samples.last?.timestamp, now: inputs.now),
             isEmpty: samples.count < 2
@@ -74,12 +76,12 @@ enum VitalsCardFactory {
         let quality = SourceQualityResolver.quality(for: .spo2, latest: samples.last?.timestamp, now: inputs.now, calibration: cal)
         let interp = latest.map { VitalsThresholdEngine.interpret(value: $0, metric: .spo2, profile: profile) }
         let lowest = samples.map(\.value).filter { $0 > 0 }.min()
-        let subtitle = lowest.map { "Lowest \(Int($0)) · \(samples.count) readings" }
+        let subtitle = lowest.map { String(localized: "Lowest \(Int($0)) · \(samples.count) readings") }
         let chart = ChartSampleBuilder.from(samples, quality: quality)
         return VitalCardViewModel(
             metric: .spo2, title: MetricKind.spo2.title,
-            valueText: TodayInsights.averageLabel(samples, latest), unitText: latest != nil ? "% avg" : nil,
-            statusText: interp?.displayLabel ?? "No reading", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            valueText: TodayInsights.averageLabel(samples, latest), unitText: latest != nil ? String(localized: "% avg") : nil,
+            statusText: interp?.displayLabel ?? String(localized: "No reading"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
             subtitleText: subtitle,
             samples: chart, zones: VitalsThresholdEngine.zones(for: .spo2, profile: profile),
             yDomain: 88...100,
@@ -110,14 +112,15 @@ enum VitalsCardFactory {
         }
         let subtitle: String?
         if let baseline, baseline.isEstablished {
-            subtitle = "Baseline \(Int(baseline.mean)) ms"
+            subtitle = String(localized: "Baseline \(Int(baseline.mean)) ms")
         } else {
-            subtitle = "Building baseline"
+            subtitle = String(localized: "Building baseline")
         }
         return VitalCardViewModel(
             metric: .hrv, title: MetricKind.hrv.title,
             valueText: latest.map { "\(Int($0))" } ?? "--", unitText: latest != nil ? "ms" : nil,
-            statusText: interp?.displayLabel ?? "Building baseline", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            statusText: interp?.displayLabel ?? String(localized: "Building baseline"),
+                statusColor: interp?.statusColor ?? PulseColors.textMuted,
             subtitleText: subtitle,
             samples: chart, zones: VitalsThresholdEngine.zones(for: .hrv, profile: profile, baseline: baseline),
             yDomain: domain, referenceBands: bands, dashedRules: baseline.map { [$0.mean] } ?? [],
@@ -136,11 +139,11 @@ enum VitalsCardFactory {
         let quality = SourceQualityResolver.quality(for: metric, latest: samples.last?.timestamp, now: inputs.now, calibration: cal)
         let interp = latest.map { VitalsThresholdEngine.interpret(value: $0, metric: metric, profile: profile) }
         let chart = ChartSampleBuilder.from(samples, quality: quality)
-        let subtitle = metric == .stress ? "Lower is calmer" : "Ring model estimate"
+        let subtitle = metric == .stress ? String(localized: "Lower is calmer") : String(localized: "Ring model estimate")
         return VitalCardViewModel(
             metric: metric, title: metric.title,
             valueText: latest.map { "\(Int($0))" } ?? "--", unitText: nil,
-            statusText: interp?.displayLabel ?? "No data", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            statusText: interp?.displayLabel ?? String(localized: "No data"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
             subtitleText: subtitle,
             samples: chart, zones: VitalsThresholdEngine.zones(for: metric, profile: profile),
             yDomain: 0...100, referenceBands: [], dashedRules: [],
@@ -183,7 +186,7 @@ enum VitalsCardFactory {
         return VitalCardViewModel(
             metric: .temperature, title: MetricKind.temperature.title,
             valueText: formatted?.value ?? "--", unitText: formatted?.unit,
-            statusText: interp?.displayLabel ?? "No data", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            statusText: interp?.displayLabel ?? String(localized: "No data"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
             subtitleText: nil,
             samples: chart, zones: zones,
             yDomain: domain, referenceBands: [], dashedRules: [],
@@ -211,7 +214,7 @@ enum VitalsCardFactory {
         return VitalCardViewModel(
             metric: .bloodPressure, title: MetricKind.bloodPressure.title,
             valueText: valueText, unitText: (sys != nil) ? "mmHg" : nil,
-            statusText: interp?.displayLabel ?? "No reading", statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            statusText: interp?.displayLabel ?? String(localized: "No reading"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
             // Systolic/diastolic values are now shown under each of the two gauges on the card, so the
             // subtitle would just repeat them.
             subtitleText: nil,
@@ -219,7 +222,7 @@ enum VitalsCardFactory {
             yDomain: 80...190, referenceBands: [], dashedRules: [],
             trend: TrendSummary.compute(samples: chart, metric: .bloodPressure, unitLabel: "mmHg"),
             sourceQuality: quality, isEstimated: true,
-            confidenceLabel: cal.hasBPReference ? "Estimated" : "Estimated · calibrate with a cuff",
+            confidenceLabel: cal.hasBPReference ? String(localized: "Estimated") : String(localized: "Estimated · calibrate with a cuff"),
             lastUpdatedText: lastUpdated(inputs.systolic.last?.timestamp, now: inputs.now),
             isEmpty: sys == nil || dia == nil
         )
@@ -255,8 +258,8 @@ enum VitalsCardFactory {
         return VitalCardViewModel(
             metric: .glucose, title: MetricKind.glucose.title,
             valueText: formatted?.value ?? "--", unitText: formatted?.unit,
-            statusText: interp?.displayLabel ?? "No estimate", statusColor: interp?.statusColor ?? PulseColors.textMuted,
-            subtitleText: "Estimated wellness metric",
+            statusText: interp?.displayLabel ?? String(localized: "No estimate"), statusColor: interp?.statusColor ?? PulseColors.textMuted,
+            subtitleText: String(localized: "Estimated wellness metric"),
             samples: chart, zones: zones,
             yDomain: domain, referenceBands: [ReferenceBand(lower: gv(70), upper: gv(140), colorToken: .mint)], dashedRules: [],
             trend: TrendSummary.compute(samples: chart, metric: .glucose, unitLabel: UnitsFormatter.glucoseUnit(gUnit)),
@@ -291,10 +294,10 @@ enum VitalsCardFactory {
     private static func lastUpdated(_ date: Date?, now: Date) -> String? {
         guard let date else { return nil }
         let minutes = Int(now.timeIntervalSince(date) / 60)
-        if minutes < 1 { return "Updated just now" }
-        if minutes < 60 { return "Updated \(minutes)m ago" }
+        if minutes < 1 { return String(localized: "Updated just now") }
+        if minutes < 60 { return String(localized: "Updated \(minutes)m ago") }
         let hours = minutes / 60
-        if hours < 24 { return "Updated \(hours)h ago" }
-        return "Updated \(hours / 24)d ago"
+        if hours < 24 { return String(localized: "Updated \(hours)h ago") }
+        return String(localized: "Updated \(hours / 24)d ago")
     }
 }

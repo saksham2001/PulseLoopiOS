@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-private let weekLabels = ["M", "T", "W", "T", "F", "S", "S"]
+private let weekLabels = Array(Calendar.current.veryShortStandaloneWeekdaySymbols.dropFirst())
+    + [Calendar.current.veryShortStandaloneWeekdaySymbols[0]]
 
 struct ActivityView: View {
     @Environment(\.modelContext) private var modelContext
@@ -237,10 +238,15 @@ struct DailyActivitySummaryCard: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack(alignment: .top, spacing: 12) {
-                            metric(label: "Steps", value: summary.steps.map { $0.formatted() } ?? "—", unit: nil, color: PulseColors.steps)
-                            metric(label: "Distance", value: distanceValue ?? "—", unit: distanceValue == nil ? nil : distanceUnit, color: PulseColors.distance)
+                            metric(label: String(localized: "Steps"),
+                                value: summary.steps.map { $0.formatted() } ?? "—", unit: nil, color: PulseColors.steps)
+                            metric(label: String(localized: "Distance"), value: distanceValue ?? "—",
+                                unit: distanceValue == nil ? nil : distanceUnit, color: PulseColors.distance)
                         }
-                        metric(label: "Calories", value: effectiveCalories.map { Int($0).formatted() } ?? "—", unit: effectiveCalories == nil ? nil : "cal", color: PulseColors.calories)
+                        metric(
+                            label: String(localized: "Calories"), value: effectiveCalories.map { Int($0).formatted() } ?? "—",
+                            unit: effectiveCalories == nil ? nil : String(localized: "cal"), color: PulseColors.calories
+                        )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -302,14 +308,19 @@ struct GoalEditorSheet: View {
         NavigationStack {
             Form {
                 Section("Daily targets") {
-                    stepper("Steps", value: $steps, range: 2000...20000, step: 500, format: { "\(Int($0).formatted())" })
-                    stepper("Distance", value: $distance, range: distanceRange, step: 0.5, format: { String(format: "%.1f \(distanceUnit)", $0) })
-                    stepper("Calories", value: $calories, range: 100...2000, step: 50, format: { "\(Int($0)) cal" })
-                    stepper("Active minutes", value: $activeMinutes, range: 10...180, step: 5, format: { "\(Int($0)) min" })
-                    stepper("Sleep", value: $sleepHours, range: 5...10, step: 0.5, format: { String(format: "%.1f h", $0) })
+                    stepper(String(localized: "Steps"), value: $steps, range: 2000...20000, step: 500, format: { "\(Int($0).formatted())" })
+                    stepper(String(localized: "Distance"), value: $distance, range: distanceRange,
+                        step: 0.5, format: { String(format: "%.1f \(distanceUnit)", $0) })
+                    stepper(String(localized: "Calories"), value: $calories, range: 100...2000,
+                        step: 50, format: { String(localized: "\(Int($0)) cal") })
+                    stepper(String(localized: "Active minutes"), value: $activeMinutes,
+                        range: 10...180, step: 5, format: { String(localized: "\(Int($0)) min") })
+                    stepper(String(localized: "Sleep"), value: $sleepHours,
+                        range: 5...10, step: 0.5, format: { String(format: "%.1f h", $0) })
                 }
                 Section("Weekly target") {
-                    stepper("Workouts", value: $workouts, range: 1...7, step: 1, format: { "\(Int($0)) / week" })
+                    stepper(String(localized: "Workouts"), value: $workouts, range: 1...7,
+                        step: 1, format: { String(localized: "\(Int($0)) / week") })
                 }
             }
             .navigationTitle("Edit goals")
@@ -383,8 +394,8 @@ struct WorkoutHistorySheet: View {
     }
 
     private func header(for day: Date) -> String {
-        if Calendar.current.isDateInToday(day) { return "TODAY" }
-        if Calendar.current.isDateInYesterday(day) { return "YESTERDAY" }
+        if Calendar.current.isDateInToday(day) { return String(localized: "TODAY") }
+        if Calendar.current.isDateInYesterday(day) { return String(localized: "YESTERDAY") }
         return Self.dayHeaderFormatter.string(from: day).uppercased()
     }
 
@@ -393,7 +404,8 @@ struct WorkoutHistorySheet: View {
             ScrollView {
                 VStack(spacing: 10) {
                     if groups.isEmpty {
-                        EmptyStateView(title: "No workouts yet", body: "Recorded workouts will appear here.")
+                        EmptyStateView(title: String(localized: "No workouts yet"),
+                            body: String(localized: "Recorded workouts will appear here."))
                     } else {
                         ForEach(Array(groups.enumerated()), id: \.element.day) { index, group in
                             Text(header(for: group.day))

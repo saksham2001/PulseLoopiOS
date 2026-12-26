@@ -23,10 +23,10 @@ struct NutritionSummaryCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 18) {
-                        metric(label: "Eaten", value: NutritionFormat.kcal(totals.calories),
-                               unit: "kcal", color: PulseColors.calories)
-                        metric(label: "Burned", value: burned.map { NutritionFormat.kcal($0) } ?? "—",
-                               unit: burned == nil ? nil : "kcal", color: PulseColors.textMuted)
+                        metric(label: String(localized: "Eaten"), value: NutritionFormat.kcal(totals.calories),
+                               unit: String(localized: "kcal"), color: PulseColors.calories)
+                        metric(label: String(localized: "Burned"), value: burned.map { NutritionFormat.kcal($0) } ?? "—",
+                               unit: burned == nil ? nil : String(localized: "kcal"), color: PulseColors.textMuted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 

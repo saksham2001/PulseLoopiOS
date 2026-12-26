@@ -11,6 +11,17 @@ import SwiftData
 @MainActor
 final class HealthSyncTests: XCTestCase {
 
+    func testSyncSummaryUsesAppLanguageAndPreservesCounts() {
+        var counts = HealthSyncService.SyncCounts()
+        XCTAssertEqual(counts.summary, expectedLabel("Nothing new to sync.", "没有新数据需要同步。"))
+        counts.sleepSegments = 1
+        counts.workouts = 2
+        XCTAssertEqual(
+            counts.summary,
+            expectedLabel("Synced 1 sleep segment, 2 workouts to Apple Health.", "已同步到 Apple 健康（1 段睡眠记录、2 次运动）")
+        )
+    }
+
     // MARK: - HealthKitTypeMappings: unit conversion
 
     func testSpO2ConvertsPercentToFraction() throws {

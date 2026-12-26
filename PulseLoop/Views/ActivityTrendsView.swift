@@ -35,7 +35,7 @@ struct ActivityTrendsView: View {
             .animation(.easeInOut(duration: 0.25), value: period)
         }
         .background(PulseColors.background)
-        .pageChrome("Activity Trends")
+        .pageChrome(String(localized: "Activity Trends"))
     }
 
     // MARK: - Explainer
@@ -43,8 +43,9 @@ struct ActivityTrendsView: View {
     private var explainer: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("WHAT THIS MEANS").font(PulseFont.caption2.weight(.semibold)).tracking(1.0).foregroundStyle(PulseColors.textMuted)
-            Text("Each bar is one day's total (or a month's daily average for the year). The dashed line is your daily goal — "
-                 + "bars above it are days you hit it. The value up top is your average for the range.")
+            Text(String(localized:
+                "Each bar is one day's total (or a month's daily average for the year). The dashed line is your daily goal — ")
+                 + String(localized: "bars above it are days you hit it. The value up top is your average for the range."))
                 .font(PulseFont.footnote.weight(.regular)).foregroundStyle(PulseColors.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,13 +129,13 @@ struct ActivityTrendsView: View {
         let values = samples.map(\.value)
         let avg = dailyAverage(values)
         return metricSection(
-            title: "Steps",
+            title: String(localized: "Steps"),
             color: PulseColors.steps,
             values: values,
             samples: samples,
             average: avg.map { "\(Int($0.rounded()).formatted()) steps/day" },
             goal: Double(summary.goals.stepsDaily),
-            goalLabel: "Goal \(summary.goals.stepsDaily.formatted())"
+            goalLabel: String(localized: "Goal \(summary.goals.stepsDaily.formatted())")
         )
     }
 
@@ -145,7 +146,7 @@ struct ActivityTrendsView: View {
         let avg = dailyAverage(values)
         let goalDisplay = Double(UnitsFormatter.distance(meters: summary.goals.distanceMetersDaily, units: units).value) ?? 0
         return metricSection(
-            title: "Distance",
+            title: String(localized: "Distance"),
             color: PulseColors.distance,
             values: values,
             samples: samples,
@@ -163,13 +164,13 @@ struct ActivityTrendsView: View {
         let values = samples.map(\.value)
         let avg = dailyAverage(values)
         return metricSection(
-            title: "Calories",
+            title: String(localized: "Calories"),
             color: PulseColors.calories,
             values: values,
             samples: samples,
-            average: avg.map { "\(Int($0.rounded()).formatted()) cal/day" },
+            average: avg.map { String(localized: "\(Int($0.rounded()).formatted()) cal/day") },
             goal: Double(summary.goals.caloriesDaily),
-            goalLabel: "Goal \(summary.goals.caloriesDaily.formatted()) cal"
+            goalLabel: String(localized: "Goal \(summary.goals.caloriesDaily.formatted()) cal")
         )
     }
 
@@ -190,7 +191,7 @@ struct ActivityTrendsView: View {
                     .font(PulseFont.title3.weight(.bold))
                     .foregroundStyle(color)
                 Spacer()
-                Text(average ?? "— /day")
+                Text(average ?? String(localized: "— /day"))
                     .font(PulseFont.title3).monospacedDigit()
                     .foregroundStyle(average == nil ? PulseColors.textMuted : PulseColors.textPrimary)
                     .minimumScaleFactor(0.7)
@@ -236,7 +237,7 @@ struct ActivityTrendsView: View {
             return "\(year)"
         default:
             guard let first = samples.first?.timestamp, let last = samples.last?.timestamp else {
-                return period == .thirtyDays ? "Last 30 days" : "Last 7 days"
+                return period == .thirtyDays ? String(localized: "Last 30 days") : String(localized: "Last 7 days")
             }
             let f = DateFormatter()
             f.dateFormat = "MMM d"
@@ -250,7 +251,8 @@ struct ActivityTrendsView: View {
         let cal = Calendar.current
         switch period {
         case .sevenDays:
-            let letters = ["M", "T", "W", "T", "F", "S", "S"]
+            let letters = Array(Calendar.current.veryShortStandaloneWeekdaySymbols.dropFirst())
+                + [Calendar.current.veryShortStandaloneWeekdaySymbols[0]]
             var map: [Int: String] = [:]
             for i in 0..<count {
                 if let ts = samples[safe: i]?.timestamp {
@@ -262,7 +264,12 @@ struct ActivityTrendsView: View {
             }
             return map
         case .twelveMonths:
-            let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            let months = [
+                String(localized: "Jan"), String(localized: "Feb"), String(localized: "Mar"),
+                String(localized: "Apr"), String(localized: "May"), String(localized: "Jun"),
+                String(localized: "Jul"), String(localized: "Aug"), String(localized: "Sep"),
+                String(localized: "Oct"), String(localized: "Nov"), String(localized: "Dec")
+            ]
             var map: [Int: String] = [:]
             for i in 0..<count {
                 if let ts = samples[safe: i]?.timestamp {

@@ -29,6 +29,7 @@ final class WorkoutReconcileTests: XCTestCase {
             measurementId: UUID(), source: .history, confidence: .known, context: context
         )
         XCTAssertEqual(inWindow?.sessionId, session.id, "backfill sample inside the window attaches after finish")
+        XCTAssertEqual(inWindow?.unit, "bpm", "the saved unit is the same in every language")
 
         let outsideWindow = ActivityRecorderService.linkSample(
             kind: .heartRate, value: 118, timestamp: Date().addingTimeInterval(-3600),

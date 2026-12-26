@@ -111,13 +111,13 @@ final class ShareCardTests: XCTestCase {
         let context = try TestSupport.makeContext()
         let (session, data) = makeRun(context: context)
         let model = ShareCardModel.build(session: session, data: data, units: .metric, age: 30)
-        XCTAssertEqual(model.activityLabel, "RUN")
-        XCTAssertEqual(model.heroStat, ShareCardStat(label: "DISTANCE", value: "5.00", unit: "km"))
+        XCTAssertEqual(model.activityLabel, expectedLabel("RUN", "跑步"))
+        XCTAssertEqual(model.heroStat, ShareCardStat(label: expectedLabel("DISTANCE", "距离"), value: "5.00", unit: "km"))
         XCTAssertTrue(model.hasRoute)
         XCTAssertEqual(model.routeCoordinates.count, 20)
         // 1800 s over 5 km → 6:00 /km.
-        XCTAssertTrue(model.statRows[0].contains(ShareCardStat(label: "PACE", value: "6:00", unit: "/km")))
-        XCTAssertTrue(model.statRows[0].contains(ShareCardStat(label: "DURATION", value: "30:00", unit: nil)))
+        XCTAssertTrue(model.statRows[0].contains(ShareCardStat(label: expectedLabel("PACE", "配速"), value: "6:00", unit: "/km")))
+        XCTAssertTrue(model.statRows[0].contains(ShareCardStat(label: expectedLabel("DURATION", "时长"), value: "30:00", unit: nil)))
     }
 
     func testGymGetsDurationHeroAndSingleRow() throws {
@@ -131,11 +131,13 @@ final class ShareCardTests: XCTestCase {
         try context.save()
         let data = WorkoutSummaryData.build(session: session, context: context)
         let model = ShareCardModel.build(session: session, data: data, units: .metric, age: nil)
-        XCTAssertEqual(model.heroStat, ShareCardStat(label: "DURATION", value: "30:00", unit: nil))
+        XCTAssertEqual(model.heroStat, ShareCardStat(label: expectedLabel("DURATION", "时长"), value: "30:00", unit: nil))
         XCTAssertFalse(model.hasRoute)
         XCTAssertTrue(model.routeCoordinates.isEmpty)
         XCTAssertEqual(model.statRows.count, 1)
-        XCTAssertEqual(model.statRows[0].map(\.label), ["CALORIES", "AVG HR", "MAX HR"])
+        XCTAssertEqual(model.statRows[0].map(\.label), [
+            expectedLabel("CALORIES", "热量"), expectedLabel("AVG HR", "平均心率"), expectedLabel("MAX HR", "最高心率")
+        ])
     }
 
     func testImperialUnitsFlowToHeroAndPace() throws {
@@ -144,7 +146,7 @@ final class ShareCardTests: XCTestCase {
         let model = ShareCardModel.build(session: session, data: data, units: .imperial, age: 30)
         XCTAssertEqual(model.heroStat.unit, "mi")
         XCTAssertEqual(model.heroStat.value, "3.11")
-        XCTAssertTrue(model.statRows[0].contains { $0.label == "PACE" && $0.unit == "/mi" })
+        XCTAssertTrue(model.statRows[0].contains { $0.label == expectedLabel("PACE", "配速") && $0.unit == "/mi" })
     }
 
     func testNoHeartRateMeansNoZonesOrCaption() throws {

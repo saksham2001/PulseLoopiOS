@@ -72,12 +72,12 @@ struct ShareCardModel {
         let hero: ShareCardStat
         if session.useGps, meta.gpsCapable, let meters = session.distanceMeters {
             let d = UnitsFormatter.distance(meters: meters, units: units)
-            hero = ShareCardStat(label: "DISTANCE", value: d.value, unit: d.unit)
+            hero = ShareCardStat(label: String(localized: "DISTANCE"), value: d.value, unit: d.unit)
         } else {
-            hero = stat("DURATION", data.durationSeconds.map(ActivityMeta.duration))
+            hero = stat(String(localized: "DURATION"), data.durationSeconds.map(ActivityMeta.duration))
         }
         return ShareCardModel(
-            activityLabel: meta.label.uppercased(),
+            activityLabel: meta.localizedLabel.uppercased(),
             symbol: meta.symbol,
             accent: accent(for: session.type),
             dateHeadline: dateHeadline(session.startedAt),
@@ -111,10 +111,10 @@ struct ShareCardModel {
 
     private static func statRows(session: ActivitySession, data: WorkoutSummaryData, units: UnitsPreference) -> [[ShareCardStat]] {
         let set = ActivityMetricSet.set(for: session.type)
-        let duration = stat("DURATION", data.durationSeconds.map(ActivityMeta.duration))
-        let avgHR = stat("AVG HR", session.avgHeartRate.map { "\(Int($0))" }, unit: "BPM")
-        let maxHR = stat("MAX HR", session.maxHeartRate.map { "\(Int($0))" }, unit: "BPM")
-        let calories = stat("CALORIES", session.calories.map { "\(Int($0))" }, unit: "KCAL")
+        let duration = stat(String(localized: "DURATION"), data.durationSeconds.map(ActivityMeta.duration))
+        let avgHR = stat(String(localized: "AVG HR"), session.avgHeartRate.map { "\(Int($0))" }, unit: String(localized: "BPM"))
+        let maxHR = stat(String(localized: "MAX HR"), session.maxHeartRate.map { "\(Int($0))" }, unit: String(localized: "BPM"))
+        let calories = stat(String(localized: "CALORIES"), session.calories.map { "\(Int($0))" }, unit: String(localized: "KCAL"))
         let rows: [[ShareCardStat]]
         switch ActivityMeta.meta(session.type).type {
         case "run", "walk", "hike":
@@ -122,14 +122,14 @@ struct ShareCardModel {
             // Elevation slot only when the type surfaces it AND the route produced a gain
             // (matches the summary stats grid).
             if set.showsElevation, let gain = data.elevation?.gain {
-                second.append(ShareCardStat(label: "ELEV GAIN", value: String(format: "%.0f", gain), unit: "M"))
+                second.append(ShareCardStat(label: String(localized: "ELEV GAIN"), value: String(format: "%.0f", gain), unit: "M"))
             }
             second.append(maxHR)
             rows = [[duration, paceStat(session: session, data: data, units: units), avgHR], second]
         case "cycle":
             var second = [calories]
             if set.showsElevation, let gain = data.elevation?.gain {
-                second.append(ShareCardStat(label: "ELEV GAIN", value: String(format: "%.0f", gain), unit: "M"))
+                second.append(ShareCardStat(label: String(localized: "ELEV GAIN"), value: String(format: "%.0f", gain), unit: "M"))
             }
             second.append(maxHR)
             rows = [[duration, speedStat(session: session, data: data, units: units), avgHR], second]
@@ -143,7 +143,7 @@ struct ShareCardModel {
     private static func paceStat(session: ActivitySession, data: WorkoutSummaryData, units: UnitsPreference) -> ShareCardStat {
         let paceUnit = UnitsFormatter.paceUnit(units)
         let pace = ActivityMeta.pace(distanceMeters: session.distanceMeters, durationSeconds: data.durationSeconds, units: units)
-        return stat("PACE", pace?.replacingOccurrences(of: " \(paceUnit)", with: ""), unit: paceUnit)
+        return stat(String(localized: "PACE"), pace?.replacingOccurrences(of: " \(paceUnit)", with: ""), unit: paceUnit)
     }
 
     private static func speedStat(session: ActivitySession, data: WorkoutSummaryData, units: UnitsPreference) -> ShareCardStat {
@@ -152,7 +152,7 @@ struct ShareCardModel {
             let mps = meters / Double(seconds)
             value = String(format: "%.1f", units == .imperial ? mps * 2.23694 : mps * 3.6)
         }
-        return stat("AVG SPEED", value, unit: units == .imperial ? "MPH" : "KM/H")
+        return stat(String(localized: "AVG SPEED"), value, unit: units == .imperial ? String(localized: "MPH") : String(localized: "KM/H"))
     }
 
     private static func stat(_ label: String, _ value: String?, unit: String? = nil) -> ShareCardStat {
@@ -184,7 +184,7 @@ struct ShareCardModel {
     private static func dateHeadline(_ date: Date) -> String {
         let dow = DateFormatter(); dow.dateFormat = "EEE"
         let monthDay = DateFormatter(); monthDay.dateFormat = "MMM d"
-        let time = DateFormatter(); time.dateFormat = "h:mm a"
+        let time = DateFormatter(); time.setLocalizedDateFormatFromTemplate("jmm")
         return "\(dow.string(from: date).uppercased()) · \(monthDay.string(from: date).uppercased()) · \(time.string(from: date))"
     }
 

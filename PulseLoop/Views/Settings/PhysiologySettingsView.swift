@@ -22,7 +22,9 @@ struct PhysiologySettingsView: View {
     private enum TriState: String, CaseIterable, Identifiable {
         case unset, no, yes
         var id: String { rawValue }
-        var label: String { self == .unset ? "Not set" : (self == .yes ? "Yes" : "No") }
+        var label: String {
+            self == .unset ? String(localized: "Not set") : (self == .yes ? String(localized: "Yes") : String(localized: "No"))
+        }
         var boolValue: Bool? { self == .unset ? nil : (self == .yes) }
         init(_ value: Bool?) { self = value == nil ? .unset : (value == true ? .yes : .no) }
     }
@@ -31,29 +33,33 @@ struct PhysiologySettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 SettingsGroup(
-                    header: "Fitness",
-                    footer: "Treats a low resting heart rate as a sign of fitness rather than a concern, and relaxes the low-HR threshold."
+                    header: String(localized: "Fitness"),
+                    footer: String(localized:
+                        "Treats a low resting heart rate as a sign of fitness rather than a concern, and relaxes the low-HR threshold.")
                 ) {
-                    FormToggleRow(title: "Athlete mode", isOn: $athleteMode)
+                    FormToggleRow(title: String(localized: "Athlete mode"), isOn: $athleteMode)
                 }
 
                 SettingsGroup(
-                    header: "Environment",
-                    footer: "Above ~2000 m, normal blood-oxygen readings run lower. We use this to avoid false low-oxygen warnings."
+                    header: String(localized: "Environment"),
+                    footer: String(localized:
+                        "Above ~2000 m, normal blood-oxygen readings run lower. We use this to avoid false low-oxygen warnings.")
                 ) {
-                    numberField(units == .metric ? "Typical altitude (m)" : "Typical altitude (ft)", text: $altitudeText)
+                    numberField(units == .metric ? String(localized: "Typical altitude (m)")
+                        : String(localized: "Typical altitude (ft)"), text: $altitudeText)
                 }
 
                 SettingsGroup(
-                    header: "Health context",
-                    footer: "Optional. Both can change what's expected for your heart rate or oxygen, so we adjust labels instead of alarming."
+                    header: String(localized: "Health context"),
+                    footer: String(localized:
+                        "Optional. Both can change what's expected for your heart rate or oxygen, so we adjust labels instead of alarming.")
                 ) {
-                    triStateRow("Beta-blockers", selection: $betaBlockers)
-                    triStateRow("Known lung condition", selection: $lungCondition)
+                    triStateRow(String(localized: "Beta-blockers"), selection: $betaBlockers)
+                    triStateRow(String(localized: "Known lung condition"), selection: $lungCondition)
                 }
 
-                SettingsGroup(header: "Units") {
-                    FormValueRow(title: "Glucose unit") {
+                SettingsGroup(header: String(localized: "Units")) {
+                    FormValueRow(title: String(localized: "Glucose unit")) {
                         Picker("Glucose unit", selection: $glucoseUnit) {
                             ForEach(GlucoseUnit.allCases) { Text($0.label).tag($0) }
                         }
@@ -61,13 +67,13 @@ struct PhysiologySettingsView: View {
                     }
                 }
 
-                PrimaryButton(title: "Save", systemImage: "checkmark") { save() }
+                PrimaryButton(title: String(localized: "Save"), systemImage: "checkmark") { save() }
             }
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(PulseColors.background)
-        .pageChrome("Physiology")
+        .pageChrome(String(localized: "Physiology"))
         .onAppear(perform: loadIfNeeded)
     }
 

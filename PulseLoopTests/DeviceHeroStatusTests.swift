@@ -8,10 +8,10 @@ final class DeviceHeroStatusTests: XCTestCase {
         let s = DeviceHeroStatus.make(state: .connected, connectedName: "Jring 56ff",
             knownName: "Jring 56ff", batteryPercent: 82, lastSync: nil, now: now)
         XCTAssertEqual(s.title, "Jring 56ff")
-        XCTAssertEqual(s.statusLine, "Connected")
+        XCTAssertEqual(s.statusLine, expectedLabel("Connected", "已连接"))
         XCTAssertEqual(s.batteryText, "82%")
         XCTAssertEqual(s.action, .disconnect)
-        XCTAssertEqual(s.actionTitle, "Disconnect")
+        XCTAssertEqual(s.actionTitle, expectedLabel("Disconnect", "断开连接"))
     }
 
     func testConnectedWithNilBatteryHidesChip() {
@@ -24,15 +24,15 @@ final class DeviceHeroStatusTests: XCTestCase {
         let s = DeviceHeroStatus.make(state: .disconnected, connectedName: nil,
             knownName: "Jring 56ff", batteryPercent: nil, lastSync: nil, now: now)
         XCTAssertEqual(s.title, "Jring 56ff")
-        XCTAssertEqual(s.statusLine, "Disconnected")
+        XCTAssertEqual(s.statusLine, expectedLabel("Disconnected", "未连接"))
         XCTAssertEqual(s.action, .connect)
     }
 
     func testNoDeviceShowsSetUp() {
         let s = DeviceHeroStatus.make(state: .idle, connectedName: nil,
             knownName: nil, batteryPercent: nil, lastSync: nil, now: now)
-        XCTAssertEqual(s.title, "No ring connected")
-        XCTAssertEqual(s.statusLine, "No ring paired")
+        XCTAssertEqual(s.title, expectedLabel("No ring connected", "未连接戒指"))
+        XCTAssertEqual(s.statusLine, expectedLabel("No ring paired", "未配对戒指"))
         XCTAssertEqual(s.action, .setUp)
     }
 
@@ -46,7 +46,7 @@ final class DeviceHeroStatusTests: XCTestCase {
         let s = DeviceHeroStatus.make(state: .connected, connectedName: "Jring 56ff",
             knownName: "Jring 56ff", batteryPercent: 50,
             lastSync: now.addingTimeInterval(-120), now: now)
-        XCTAssertEqual(s.syncText?.hasPrefix("Synced") == true, true)
+        XCTAssertEqual(s.syncText?.hasPrefix(expectedLabel("Synced", "同步于")) == true, true)
     }
 
     /// Support level defaults to `.full` (so the badge never shows for a shipped ring) and is carried
@@ -60,6 +60,6 @@ final class DeviceHeroStatusTests: XCTestCase {
         let limited = DeviceHeroStatus.make(state: .connected, connectedName: "TK5",
             knownName: "TK5", batteryPercent: 50, lastSync: nil, now: now, supportLevel: .limited)
         XCTAssertEqual(limited.supportLevel, .limited)
-        XCTAssertEqual(limited.supportLevel.badgeLabel, "Limited support")
+        XCTAssertEqual(limited.supportLevel.badgeLabel, expectedLabel("Limited support", "部分支持"))
     }
 }

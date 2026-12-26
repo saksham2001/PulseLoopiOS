@@ -32,7 +32,7 @@ struct TrendSummary: Equatable {
         // HRV: latest vs personal baseline.
         if metric == .hrv, let baseline, baseline.isEstablished {
             let latest = values.last ?? baseline.mean
-            return summarize(delta: latest - baseline.mean, unitLabel: unitLabel, suffix: "vs baseline")
+            return summarize(delta: latest - baseline.mean, unitLabel: unitLabel, suffix: String(localized: "vs baseline"))
         }
 
         // Dense (≥8 points over the window): split at the time midpoint, compare half means.
@@ -41,14 +41,14 @@ struct TrendSummary: Equatable {
             let recent = samples.filter { $0.timestamp >= mid }.map(\.value)
             let prior = samples.filter { $0.timestamp < mid }.map(\.value)
             if let r = mean(recent), let p = mean(prior) {
-                return summarize(delta: r - p, unitLabel: unitLabel, suffix: "vs earlier")
+                return summarize(delta: r - p, unitLabel: unitLabel, suffix: String(localized: "vs earlier"))
             }
         }
 
         // Sparse: latest minus previous.
         let latest = values[values.count - 1]
         let previous = values[values.count - 2]
-        return summarize(delta: latest - previous, unitLabel: unitLabel, suffix: "vs previous")
+        return summarize(delta: latest - previous, unitLabel: unitLabel, suffix: String(localized: "vs previous"))
     }
 
     private static func mean(_ xs: [Double]) -> Double? {
@@ -61,7 +61,7 @@ struct TrendSummary: Equatable {
     private static func summarize(delta: Double, unitLabel: String, suffix: String) -> TrendSummary {
         let rounded = (abs(delta) < 1 && delta != 0) ? Double(Int(delta * 10)) / 10 : delta.rounded()
         if abs(rounded) < 0.5 {
-            return TrendSummary(direction: .stable, deltaText: "Stable \(suffix)", symbol: "arrow.right")
+            return TrendSummary(direction: .stable, deltaText: String(localized: "Stable \(suffix)"), symbol: "arrow.right")
         }
         let unit = unitLabel.isEmpty ? "" : " \(unitLabel)"
         let sign = rounded > 0 ? "+" : "−"

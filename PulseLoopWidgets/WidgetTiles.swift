@@ -73,9 +73,9 @@ struct WidgetActivityContent: View {
     private var values: [(label: String, text: String, color: Color)] {
         guard let payload, !rolledOver else { return [] }
         let rows: [(String, String?, Color)] = [
-            ("STEPS", payload.stepsText, PulseColors.steps),
+            (String(localized: "STEPS"), payload.stepsText, PulseColors.steps),
             (payload.distanceUnitLabel, payload.distanceText, PulseColors.distance),
-            ("CAL", payload.caloriesText, PulseColors.calories),
+            (String(localized: "CAL"), payload.caloriesText, PulseColors.calories),
         ]
         return rows.compactMap { label, text, color in text.map { (label, $0, color) } }
     }
@@ -92,7 +92,7 @@ struct WidgetActivityContent: View {
     var body: some View {
         if values.isEmpty {
             WidgetEmptyMessage(systemImage: "figure.walk",
-                               message: rolledOver ? "No data yet today" : "Open PulseLoop to sync",
+                               message: rolledOver ? String(localized: "No data yet today") : String(localized: "Open PulseLoop to sync"),
                                color: PulseColors.steps)
         } else {
             HStack(spacing: 10) {
@@ -179,8 +179,8 @@ struct WidgetNutritionContent: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
             WidgetEmptyMessage(systemImage: "fork.knife",
-                               message: rolledOver || (active?.kcal == 0) ? "No meals yet today"
-                                   : (payload == nil ? "Enable nutrition in PulseLoop" : "Open PulseLoop to sync"),
+                               message: rolledOver || (active?.kcal == 0) ? String(localized: "No meals yet today")
+                                   : (payload == nil ? String(localized: "Enable nutrition in PulseLoop") : String(localized: "Open PulseLoop to sync")),
                                color: PulseColors.calories)
         }
     }
@@ -196,19 +196,19 @@ struct WidgetActivityFullContent: View {
 
     var body: some View {
         if payload == nil {
-            WidgetEmptyMessage(systemImage: "figure.walk", message: "Open PulseLoop to sync",
+            WidgetEmptyMessage(systemImage: "figure.walk", message: String(localized: "Open PulseLoop to sync"),
                                color: PulseColors.steps)
         } else {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 12) {
-                        metric(label: "Steps", value: active?.stepsText ?? "—", unit: nil, color: PulseColors.steps)
-                        metric(label: "Distance", value: active?.distanceText ?? "—",
+                        metric(label: String(localized: "Steps"), value: active?.stepsText ?? "—", unit: nil, color: PulseColors.steps)
+                        metric(label: String(localized: "Distance"), value: active?.distanceText ?? "—",
                                unit: active?.distanceText == nil ? nil : active?.distanceUnitLabel.lowercased(),
                                color: PulseColors.distance)
                     }
-                    metric(label: "Calories", value: active?.caloriesText ?? "—",
-                           unit: active?.caloriesText == nil ? nil : "cal", color: PulseColors.calories)
+                    metric(label: String(localized: "Calories"), value: active?.caloriesText ?? "—",
+                           unit: active?.caloriesText == nil ? nil : String(localized: "cal"), color: PulseColors.calories)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -273,7 +273,7 @@ struct WidgetSleepContent: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
-            WidgetEmptyMessage(systemImage: "moon.zzz", message: "No sleep recorded",
+            WidgetEmptyMessage(systemImage: "moon.zzz", message: String(localized: "No sleep recorded"),
                                color: PulseColors.sleep)
         }
     }
@@ -363,10 +363,10 @@ struct WidgetBloodPressureContent: View {
                                color: PulseColors.bloodPressure)
         } else {
             HStack(spacing: 6) {
-                ringColumn(title: "SYS", value: payload.systolic!, domain: 80...190,
+                ringColumn(title: String(localized: "SYS"), value: payload.systolic!, domain: 80...190,
                            zones: payload.systolicZones.map(\.metricZone),
                            fallback: PulseColors.bloodPressure)
-                ringColumn(title: "DIA", value: payload.diastolic!, domain: 50...130,
+                ringColumn(title: String(localized: "DIA"), value: payload.diastolic!, domain: 50...130,
                            zones: payload.diastolicZones.map(\.metricZone),
                            fallback: PulseColors.bloodPressure.opacity(0.7))
             }
@@ -430,7 +430,7 @@ struct WidgetMetricTileView: View {
                 }
             } else {
                 WidgetEmptyMessage(systemImage: "waveform.path",
-                                   message: entry.snapshot == nil ? "Open PulseLoop to sync" : "No data",
+                                   message: entry.snapshot == nil ? String(localized: "Open PulseLoop to sync") : String(localized: "No data"),
                                    color: metric.accentColor)
             }
         }

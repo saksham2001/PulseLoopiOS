@@ -5,7 +5,7 @@ struct GoalEditorView: View {
     let units: UnitsPreference
     var includeWeeklyWorkouts = true
 
-    private var distanceUnit: String { units == .metric ? "km" : "mi" }
+    private var distanceUnit: String { units == .metric ? String(localized: "km") : String(localized: "mi") }
     private var distanceRange: ClosedRange<Double> { units == .metric ? 1...30 : 1...20 }
 
     private struct GoalCardSpec {
@@ -18,10 +18,10 @@ struct GoalEditorView: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            SettingsGroup(header: "Daily targets") {
+            SettingsGroup(header: String(localized: "Daily targets")) {
                 goalCard(
                     GoalCardSpec(
-                        title: "Steps", icon: "shoeprints.fill", tint: PulseColors.steps,
+                        title: String(localized: "Steps"), icon: "shoeprints.fill", tint: PulseColors.steps,
                         range: 2_000...20_000, step: 500
                     ),
                     value: $draft.steps,
@@ -29,7 +29,7 @@ struct GoalEditorView: View {
                 )
                 goalCard(
                     GoalCardSpec(
-                        title: "Distance", icon: "location.fill", tint: PulseColors.distance,
+                        title: String(localized: "Distance"), icon: "location.fill", tint: PulseColors.distance,
                         range: distanceRange, step: 0.5
                     ),
                     value: $draft.distance,
@@ -37,23 +37,23 @@ struct GoalEditorView: View {
                 )
                 goalCard(
                     GoalCardSpec(
-                        title: "Calories", icon: "flame.fill", tint: PulseColors.calories,
+                        title: String(localized: "Calories"), icon: "flame.fill", tint: PulseColors.calories,
                         range: 100...2_000, step: 50
                     ),
                     value: $draft.calories,
-                    label: "\(Int(draft.calories)) cal"
+                    label: String(localized: "\(Int(draft.calories)) cal")
                 )
                 goalCard(
                     GoalCardSpec(
-                        title: "Active minutes", icon: "figure.walk", tint: PulseColors.readiness,
+                        title: String(localized: "Active minutes"), icon: "figure.walk", tint: PulseColors.readiness,
                         range: 10...180, step: 5
                     ),
                     value: $draft.activeMinutes,
-                    label: "\(Int(draft.activeMinutes)) min"
+                    label: String(localized: "\(Int(draft.activeMinutes)) min")
                 )
                 goalCard(
                     GoalCardSpec(
-                        title: "Sleep", icon: "moon.fill", tint: PulseColors.sleep,
+                        title: String(localized: "Sleep"), icon: "moon.fill", tint: PulseColors.sleep,
                         range: 5...10, step: 0.5
                     ),
                     value: $draft.sleepHours,
@@ -62,14 +62,14 @@ struct GoalEditorView: View {
             }
 
             if includeWeeklyWorkouts {
-                SettingsGroup(header: "Weekly target") {
+                SettingsGroup(header: String(localized: "Weekly target")) {
                     goalCard(
                         GoalCardSpec(
-                            title: "Workouts", icon: "figure.run", tint: PulseColors.success,
+                            title: String(localized: "Workouts"), icon: "figure.run", tint: PulseColors.success,
                             range: 1...7, step: 1
                         ),
                         value: $draft.workouts,
-                        label: "\(Int(draft.workouts)) / week"
+                        label: String(localized: "\(Int(draft.workouts)) / week")
                     )
                 }
             }

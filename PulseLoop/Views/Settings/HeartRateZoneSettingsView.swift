@@ -44,7 +44,7 @@ struct HeartRateZoneSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                SettingsGroup(header: "Zone mode", footer: modeFooter) {
+                SettingsGroup(header: String(localized: "Zone mode"), footer: modeFooter) {
                     FormField {
                         Picker("Zone mode", selection: $mode) {
                             ForEach(HRZoneMode.allCases) { Text($0.label).tag($0) }
@@ -53,45 +53,45 @@ struct HeartRateZoneSettingsView: View {
                     }
                 }
 
-                SettingsGroup(header: "Preview") {
+                SettingsGroup(header: String(localized: "Preview")) {
                     FormField { zonePreview }
                 }
 
-                SettingsGroup(header: "Boundaries", footer: boundariesFooter) {
+                SettingsGroup(header: String(localized: "Boundaries"), footer: boundariesFooter) {
                     if mode == .custom {
-                        stepperRow("Low ends below", value: $lowUpper,
+                        stepperRow(String(localized: "Low ends below"), value: $lowUpper,
                                    range: 30...((athleteMode ? athleticUpper : elevatedStart) - 5))
                         if athleteMode {
-                            stepperRow("Athletic ends below", value: $athleticUpper,
+                            stepperRow(String(localized: "Athletic ends below"), value: $athleticUpper,
                                        range: (lowUpper + 5)...(elevatedStart - 5))
                         }
-                        stepperRow("Elevated starts at", value: $elevatedStart,
+                        stepperRow(String(localized: "Elevated starts at"), value: $elevatedStart,
                                    range: ((athleteMode ? athleticUpper : lowUpper) + 5)...(highStart - 5))
-                        stepperRow("High starts at", value: $highStart,
+                        stepperRow(String(localized: "High starts at"), value: $highStart,
                                    range: (elevatedStart + 5)...220)
                     } else {
-                        valueRow("Low ends below", Int(effective.thresholds.lowUpper))
+                        valueRow(String(localized: "Low ends below"), Int(effective.thresholds.lowUpper))
                         if let athletic = effective.thresholds.athleticUpper {
-                            valueRow("Athletic ends below", Int(athletic))
+                            valueRow(String(localized: "Athletic ends below"), Int(athletic))
                         }
-                        valueRow("Elevated starts at", Int(effective.thresholds.elevatedStart))
-                        valueRow("High starts at", Int(effective.thresholds.highStart))
+                        valueRow(String(localized: "Elevated starts at"), Int(effective.thresholds.elevatedStart))
+                        valueRow(String(localized: "High starts at"), Int(effective.thresholds.highStart))
                     }
                 }
 
-                Text("Medical guidelines describe 60–100 bpm as a typical adult resting range, but "
-                     + "large studies of healthy adults find most rest between 50 and 90 bpm. "
-                     + "PulseLoop's standard zones use 50–90. These ranges are informational, not a diagnosis.")
+                Text(String(localized: "Medical guidelines describe 60–100 bpm as a typical adult resting range, but ")
+                     + String(localized: "large studies of healthy adults find most rest between 50 and 90 bpm. ")
+                     + String(localized: "PulseLoop's standard zones use 50–90. These ranges are informational, not a diagnosis."))
                     .font(PulseFont.caption.weight(.regular))
                     .foregroundStyle(PulseColors.textMuted)
                     .padding(.horizontal, 16)
 
-                PrimaryButton(title: "Save", systemImage: "checkmark") { save() }
+                PrimaryButton(title: String(localized: "Save"), systemImage: "checkmark") { save() }
             }
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Heart Rate Zones")
+        .pageChrome(String(localized: "Heart Rate Zones"))
         .onAppear(perform: loadIfNeeded)
         .onChange(of: mode) { _, newMode in
             // Entering Custom seeds the steppers from the currently-effective thresholds, so
@@ -169,22 +169,22 @@ struct HeartRateZoneSettingsView: View {
     private var modeFooter: String {
         switch mode {
         case .standard:
-            return "Literature-based defaults: most healthy adults rest between 50 and 90 bpm."
+            return String(localized: "Literature-based defaults: most healthy adults rest between 50 and 90 bpm.")
         case .auto:
             if let rest = profiles.first?.hrRestingBaseline {
-                return "Personalized from your learned resting heart rate (currently \(Int(rest.rounded())) bpm). "
-                     + "Updates as your baseline changes."
+                return String(localized: "Personalized from your learned resting heart rate (currently \(Int(rest.rounded())) bpm). ")
+                     + String(localized: "Updates as your baseline changes.")
             }
-            return "Still learning your resting heart rate — using standard zones until about a week of wear."
+            return String(localized: "Still learning your resting heart rate — using standard zones until about a week of wear.")
         case .custom:
-            return "Set your own zone boundaries."
+            return String(localized: "Set your own zone boundaries.")
         }
     }
 
     private var boundariesFooter: String {
         mode == .custom
-            ? "Boundaries keep a minimum 5 bpm gap so zones stay in order."
-            : "The zone boundaries currently in effect. Switch to Custom to edit them."
+            ? String(localized: "Boundaries keep a minimum 5 bpm gap so zones stay in order.")
+            : String(localized: "The zone boundaries currently in effect. Switch to Custom to edit them.")
     }
 
     // MARK: - Load / save

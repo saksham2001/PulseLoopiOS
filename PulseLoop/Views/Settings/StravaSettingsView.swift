@@ -60,8 +60,8 @@ struct StravaSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("PulseLoop stops uploading and revokes its access to your Strava account. "
-                + "Workouts already uploaded stay on Strava.")
+            Text(String(localized: "PulseLoop stops uploading and revokes its access to your Strava account. ")
+                + String(localized: "Workouts already uploaded stay on Strava."))
         }
     }
 
@@ -69,10 +69,10 @@ struct StravaSettingsView: View {
 
     @ViewBuilder private var masterGroup: some View {
         SettingsGroup(
-            footer: "When on, PulseLoop can push finished workouts to your Strava account. "
-                + "Turning it off stops uploads — your Strava connection is kept."
+            footer: String(localized: "When on, PulseLoop can push finished workouts to your Strava account. ")
+                + String(localized: "Turning it off stops uploads — your Strava connection is kept.")
         ) {
-            FormToggleRow(title: "Upload to Strava", isOn: Binding(
+            FormToggleRow(title: String(localized: "Upload to Strava"), isOn: Binding(
                 get: { store.prefs.masterEnabled },
                 set: { setMaster($0) }
             ))
@@ -83,11 +83,11 @@ struct StravaSettingsView: View {
 
     @ViewBuilder private var modeGroup: some View {
         SettingsGroup(
-            header: "Upload mode",
-            footer: "Automatic uploads new workouts as you finish them. Only workouts recorded "
-                + "after enabling are uploaded. Manual lets you push each workout from its detail page."
+            header: String(localized: "Upload mode"),
+            footer: String(localized: "Automatic uploads new workouts as you finish them. Only workouts recorded ")
+                + String(localized: "after enabling are uploaded. Manual lets you push each workout from its detail page.")
         ) {
-            FormMenuRow(title: "Upload mode", value: modeLabel(store.prefs.uploadMode)) {
+            FormMenuRow(title: String(localized: "Upload mode"), value: modeLabel(store.prefs.uploadMode)) {
                 Picker("Upload mode", selection: modeBinding) {
                     Text("Manual").tag(StravaUploadMode.manual)
                     Text("Automatic").tag(StravaUploadMode.automatic)
@@ -97,7 +97,7 @@ struct StravaSettingsView: View {
     }
 
     @ViewBuilder private var dangerGroup: some View {
-        SettingsGroup(footer: "Workouts already uploaded stay on Strava.") {
+        SettingsGroup(footer: String(localized: "Workouts already uploaded stay on Strava.")) {
             Button {
                 showDisconnectDialog = true
             } label: {
@@ -120,12 +120,13 @@ struct StravaSettingsView: View {
     private var status: (title: String, body: String) {
         switch auth.state {
         case .missingCredentials:
-            return ("Not configured", "Strava isn't configured in this build. Add StravaSecrets.plist "
-                + "with your API application's client ID and secret.")
+            return (String(localized: "Not configured"),
+                String(localized: "Strava isn't configured in this build. Add StravaSecrets.plist ")
+                + String(localized: "with your API application's client ID and secret."))
         case .disconnected:
-            return ("Not connected", "Connect your Strava account to push workouts from PulseLoop.")
+            return (String(localized: "Not connected"), String(localized: "Connect your Strava account to push workouts from PulseLoop."))
         case .connecting:
-            return ("Connecting…", "Finish signing in to Strava to link your account.")
+            return (String(localized: "Connecting…"), String(localized: "Finish signing in to Strava to link your account."))
         case let .connected(athleteName):
             var text = "Connected as \(athleteName)."
             if let last = store.state.lastUploadAt {
@@ -135,7 +136,7 @@ struct StravaSettingsView: View {
                     text += " Last upload \(Self.relative(last))."
                 }
             }
-            return ("Connected", text)
+            return (String(localized: "Connected"), text)
         }
     }
 
@@ -147,8 +148,8 @@ struct StravaSettingsView: View {
 
     private func modeLabel(_ mode: StravaUploadMode) -> String {
         switch mode {
-        case .manual:    return "Manual"
-        case .automatic: return "Automatic"
+        case .manual:    return String(localized: "Manual")
+        case .automatic: return String(localized: "Automatic")
         }
     }
 

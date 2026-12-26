@@ -399,7 +399,7 @@ enum UnitsPreference: String, CaseIterable, Codable, Sendable {
     case metric
     case imperial
 
-    var label: String { self == .metric ? "Metric" : "Imperial" }
+    var label: String { self == .metric ? String(localized: "Metric") : String(localized: "Imperial") }
 }
 
 @Model

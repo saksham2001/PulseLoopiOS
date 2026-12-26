@@ -46,15 +46,15 @@ enum AppleOnDeviceAvailability: Equatable {
     var statusMessage: String {
         switch self {
         case .available:
-            return "Ready · runs entirely on your iPhone"
+            return String(localized: "Ready · runs entirely on your iPhone")
         case .deviceNotEligible:
-            return "Not supported on this device — needs an Apple Intelligence-capable iPhone."
+            return String(localized: "Not supported on this device — needs an Apple Intelligence-capable iPhone.")
         case .appleIntelligenceNotEnabled:
-            return "Turn on Apple Intelligence in Settings to enable on-device coaching."
+            return String(localized: "Turn on Apple Intelligence in Settings to enable on-device coaching.")
         case .modelNotReady:
-            return "On-device model is preparing — try again shortly."
+            return String(localized: "On-device model is preparing — try again shortly.")
         case .frameworkUnavailable:
-            return "On-device AI requires iOS 26 or later."
+            return String(localized: "On-device AI requires iOS 26 or later.")
         }
     }
 }

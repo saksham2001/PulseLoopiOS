@@ -22,10 +22,10 @@ struct DeviceHeroStatus: Equatable {
 
     var actionTitle: String {
         switch action {
-        case .disconnect: return "Disconnect"
-        case .connect: return "Connect"
-        case .setUp: return "Set up a ring"
-        case .pending: return "Connecting…"
+        case .disconnect: return String(localized: "Disconnect")
+        case .connect: return String(localized: "Connect")
+        case .setUp: return String(localized: "Set up a ring")
+        case .pending: return String(localized: "Connecting…")
         }
     }
 
@@ -45,21 +45,21 @@ struct DeviceHeroStatus: Equatable {
         now: Date,
         supportLevel: WearableSupportLevel = .full
     ) -> DeviceHeroStatus {
-        let title = connectedName ?? knownName ?? "No ring connected"
+        let title = connectedName ?? knownName ?? String(localized: "No ring connected")
 
         let statusLine: String
         let statusTint: Color
         switch state {
         case .connected:
-            statusLine = "Connected"; statusTint = PulseColors.success
+            statusLine = String(localized: "Connected"); statusTint = PulseColors.success
         case .connecting, .reconnecting:
-            statusLine = "Connecting…"; statusTint = PulseColors.warning
+            statusLine = String(localized: "Connecting…"); statusTint = PulseColors.warning
         case .scanning:
-            statusLine = "Searching…"; statusTint = PulseColors.warning
+            statusLine = String(localized: "Searching…"); statusTint = PulseColors.warning
         case .failed:
-            statusLine = "Connection failed"; statusTint = PulseColors.danger
+            statusLine = String(localized: "Connection failed"); statusTint = PulseColors.danger
         case .idle, .disconnected:
-            statusLine = knownName == nil ? "No ring paired" : "Disconnected"
+            statusLine = knownName == nil ? String(localized: "No ring paired") : String(localized: "Disconnected")
             statusTint = PulseColors.textSecondary
         }
 
@@ -69,7 +69,7 @@ struct DeviceHeroStatus: Equatable {
         if let lastSync {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .short
-            syncText = "Synced " + formatter.localizedString(for: lastSync, relativeTo: now)
+            syncText = String(localized: "Synced ") + formatter.localizedString(for: lastSync, relativeTo: now)
         } else {
             syncText = nil
         }
@@ -109,8 +109,9 @@ struct DeviceHeroCard: View {
         let battery = ble.batteryPercent ?? device?.batteryPercent
         let status = DeviceHeroStatus.make(
             state: ble.state,
-            connectedName: ble.state == .connected ? wearableModel?.displayName ?? ble.activeDeviceType?.displayName : nil,
-            knownName: wearableModel?.displayName ?? deviceType?.displayName,
+            connectedName: ble.state == .connected
+                ? wearableModel?.localizedDisplayName ?? ble.activeDeviceType?.localizedDisplayName : nil,
+            knownName: wearableModel?.localizedDisplayName ?? deviceType?.localizedDisplayName,
             batteryPercent: battery,
             lastSync: coordinator.lastSyncAt,
             now: Date(),
@@ -214,7 +215,7 @@ struct DeviceHeroCard: View {
             status.title,
             status.statusLine,
             status.supportLevel.badgeLabel,
-            status.batteryText.map { "Battery \($0)" },
+            status.batteryText.map { String(localized: "Battery \($0)") },
             status.syncText,
         ]
             .compactMap { $0 }

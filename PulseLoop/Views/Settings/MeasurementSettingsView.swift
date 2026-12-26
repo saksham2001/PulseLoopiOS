@@ -38,40 +38,45 @@ struct MeasurementSettingsView: View {
                 if supportsInterval {
                     content
                 } else {
-                    SectionHeader(title: "Not available", action: nil)
+                    SectionHeader(title: String(localized: "Not available"), action: nil)
                     StatusCopy(
-                        title: "Unsupported on this ring",
-                        body: "The connected device doesn't support changing measurement frequency."
+                        title: String(localized: "Unsupported on this ring"),
+                        body: String(localized: "The connected device doesn't support changing measurement frequency.")
                     )
                 }
             }
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Measurement")
+        .pageChrome(String(localized: "Measurement"))
         .onAppear(perform: loadIfNeeded)
     }
 
     @ViewBuilder
     private var content: some View {
-        SettingsGroup(header: "Heart rate") {
-            FormToggleRow(title: "All-day heart rate", isOn: $hrEnabled)
+        SettingsGroup(header: String(localized: "Heart rate")) {
+            FormToggleRow(title: String(localized: "All-day heart rate"), isOn: $hrEnabled)
             if hrEnabled {
                 hrIntervalCard
             }
         }
 
         SettingsGroup(
-            header: "Other vitals",
-            footer: "These vitals are recorded in the background throughout the day. The ring doesn't expose a separate interval for them, so each is a simple on/off."
+            header: String(localized: "Other vitals"),
+            footer: String(localized: """
+                These vitals are recorded in the background throughout the day. The ring \
+                doesn't expose a separate interval for them, so each is a simple on/off.
+                """)
         ) {
-            if capabilities.contains(.spo2) { FormToggleRow(title: "Blood oxygen (SpO₂)", isOn: $spo2Enabled) }
-            if capabilities.contains(.stress) { FormToggleRow(title: "Stress", isOn: $stressEnabled) }
+            if capabilities.contains(.spo2) { FormToggleRow(title: String(localized: "Blood oxygen (SpO₂)"), isOn: $spo2Enabled) }
+            if capabilities.contains(.stress) { FormToggleRow(title: String(localized: "Stress"), isOn: $stressEnabled) }
             if capabilities.contains(.hrv) { FormToggleRow(title: "HRV", isOn: $hrvEnabled) }
-            if capabilities.contains(.temperature) { FormToggleRow(title: "Skin temperature", isOn: $temperatureEnabled) }
+            if capabilities.contains(.temperature) {
+                FormToggleRow(title: String(localized: "Skin temperature"), isOn: $temperatureEnabled)
+            }
         }
 
-        PrimaryButton(title: "Save & sync to ring", systemImage: "checkmark") { save() }
+        PrimaryButton(title: String(localized: "Save & sync to ring"), systemImage: "checkmark") { save() }
 
         if let saveStatus {
             Text(saveStatus).font(.caption).foregroundStyle(PulseColors.textMuted)
@@ -125,7 +130,7 @@ struct MeasurementSettingsView: View {
 
     private func save() {
         guard let device = DeviceRepository.current(context: modelContext) else {
-            saveStatus = "No device to save to."
+            saveStatus = String(localized: "No device to save to.")
             return
         }
         let config = MeasurementConfigRepository.configOrDefault(deviceId: device.id, context: modelContext)
@@ -137,6 +142,7 @@ struct MeasurementSettingsView: View {
         config.temperatureEnabled = temperatureEnabled
         MeasurementConfigRepository.save(config, context: modelContext)
         coordinator.applyMeasurementSettings()
-        saveStatus = ble.state == .connected ? "Saved and sent to your ring." : "Saved — will apply on next sync."
+        saveStatus = ble.state == .connected ? String(localized: "Saved and sent to your ring.")
+            : String(localized: "Saved — will apply on next sync.")
     }
 }

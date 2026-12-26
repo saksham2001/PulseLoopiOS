@@ -30,14 +30,14 @@ enum MetricKind: String, CaseIterable, Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .heartRate: return "Heart rate"
-        case .spo2: return "Blood oxygen"
+        case .heartRate: return String(localized: "Heart rate")
+        case .spo2: return String(localized: "Blood oxygen")
         case .hrv: return "HRV"
-        case .bloodPressure: return "Blood pressure"
-        case .stress: return "Stress"
-        case .fatigue: return "Fatigue"
-        case .glucose: return "Blood sugar"
-        case .temperature: return "Skin temperature"
+        case .bloodPressure: return String(localized: "Blood pressure")
+        case .stress: return String(localized: "Stress")
+        case .fatigue: return String(localized: "Fatigue")
+        case .glucose: return String(localized: "Blood sugar")
+        case .temperature: return String(localized: "Skin temperature")
         }
     }
 
@@ -206,9 +206,9 @@ enum HRZoneMode: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .standard: return "Standard"
-        case .auto: return "Auto"
-        case .custom: return "Custom"
+        case .standard: return String(localized: "Standard")
+        case .auto: return String(localized: "Auto")
+        case .custom: return String(localized: "Custom")
         }
     }
 }

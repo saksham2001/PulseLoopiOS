@@ -126,7 +126,7 @@ struct MealLogSheet: View {
                     inlineNotice(searchError)
                 }
                 if scanLookupFailed {
-                    inlineNotice("Product not found for that barcode. Enter it manually instead.")
+                    inlineNotice(String(localized: "Product not found for that barcode. Enter it manually instead."))
                 }
 
                 if query.trimmingCharacters(in: .whitespaces).count >= 2 {
@@ -137,7 +137,7 @@ struct MealLogSheet: View {
 
                 Spacer(minLength: 12)
 
-                SecondaryButton(title: "Enter manually", systemImage: "pencil") {
+                SecondaryButton(title: String(localized: "Enter manually"), systemImage: "pencil") {
                     showManualForm = true
                 }
             }
@@ -171,7 +171,7 @@ struct MealLogSheet: View {
     @ViewBuilder
     private var resultsList: some View {
         if !results.isEmpty {
-            productSection("RESULTS", products: results, viaBarcode: false)
+            productSection(String(localized: "RESULTS"), products: results, viaBarcode: false)
         } else if !searching && searchError == nil {
             Text("No matches — try another name or enter it manually.")
                 .font(PulseFont.caption.weight(.regular))
@@ -184,7 +184,7 @@ struct MealLogSheet: View {
     @ViewBuilder
     private var recentsList: some View {
         if !recents.isEmpty {
-            productSection("RECENT", products: recents, viaBarcode: false)
+            productSection(String(localized: "RECENT"), products: recents, viaBarcode: false)
         }
     }
 
@@ -232,8 +232,8 @@ struct MealLogSheet: View {
             guard !Task.isCancelled else { return }
             results = []
             searchError = (error as? OpenFoodFactsError) == .rateLimited
-                ? "The food database is busy — try again in a minute, or enter the meal manually."
-                : "Food search hit a snag. Try again, or enter the meal manually."
+                ? String(localized: "The food database is busy — try again in a minute, or enter the meal manually.")
+                : String(localized: "Food search hit a snag. Try again, or enter the meal manually.")
         }
     }
 
@@ -256,7 +256,7 @@ struct MealLogSheet: View {
                 scanLookupFailed = true
             }
         } catch {
-            searchError = "Couldn't look up that barcode. Check your connection or enter the meal manually."
+            searchError = String(localized: "Couldn't look up that barcode. Check your connection or enter the meal manually.")
         }
     }
 }
@@ -353,7 +353,7 @@ struct ServingPickerView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                DetailCard(title: "Amount", color: PulseColors.calories) {
+                DetailCard(title: String(localized: "Amount"), color: PulseColors.calories) {
                     VStack(spacing: 12) {
                         if servingGrams != nil {
                             Picker("Mode", selection: $mode) {
@@ -389,17 +389,17 @@ struct ServingPickerView: View {
                     .padding(.top, 12)
                 }
 
-                DetailCard(title: "Nutrition", color: PulseColors.calories) {
+                DetailCard(title: String(localized: "Nutrition"), color: PulseColors.calories) {
                     VStack(spacing: 8) {
-                        previewRow("Calories", scaled(product.energyKcal100g), "kcal")
-                        previewRow("Protein", scaled(product.protein100g), "g", color: PulseColors.macroProtein)
-                        previewRow("Carbs", scaled(product.carbs100g), "g", color: PulseColors.macroCarbs)
-                        previewRow("Fat", scaled(product.fat100g), "g", color: PulseColors.macroFat)
+                        previewRow(String(localized: "Calories"), scaled(product.energyKcal100g), String(localized: "kcal"))
+                        previewRow(String(localized: "Protein"), scaled(product.protein100g), "g", color: PulseColors.macroProtein)
+                        previewRow(String(localized: "Carbs"), scaled(product.carbs100g), "g", color: PulseColors.macroCarbs)
+                        previewRow(String(localized: "Fat"), scaled(product.fat100g), "g", color: PulseColors.macroFat)
                         if let fiber = product.fiber100g {
-                            previewRow("Fiber", scaled(fiber), "g")
+                            previewRow(String(localized: "Fiber"), scaled(fiber), "g")
                         }
                         if let sugars = product.sugars100g {
-                            previewRow("Sugar", scaled(sugars), "g")
+                            previewRow(String(localized: "Sugar"), scaled(sugars), "g")
                         }
                     }
                     .padding(.top, 12)
@@ -424,7 +424,7 @@ struct ServingPickerView: View {
     private var servingLabel: String {
         if let text = product.servingSizeText, !text.isEmpty { return "Serving (\(text))" }
         if let grams = servingGrams { return "Serving (\(Int(grams)) g)" }
-        return "Serving"
+        return String(localized: "Serving")
     }
 
     private var servingsText: String {
@@ -522,16 +522,16 @@ struct ManualMealForm: View {
                 DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
             }
             Section("Nutrition") {
-                numericField("Calories (kcal)", text: $calories)
-                numericField("Protein (g)", text: $protein)
-                numericField("Carbs (g)", text: $carbs)
-                numericField("Fat (g)", text: $fat)
+                numericField(String(localized: "Calories (kcal)"), text: $calories)
+                numericField(String(localized: "Protein (g)"), text: $protein)
+                numericField(String(localized: "Carbs (g)"), text: $carbs)
+                numericField(String(localized: "Fat (g)"), text: $fat)
             }
             Section {
                 if showMoreNutrients {
-                    numericField("Fiber (g)", text: $fiber)
-                    numericField("Sugar (g)", text: $sugar)
-                    numericField("Sodium (mg)", text: $sodium)
+                    numericField(String(localized: "Fiber (g)"), text: $fiber)
+                    numericField(String(localized: "Sugar (g)"), text: $sugar)
+                    numericField(String(localized: "Sodium (mg)"), text: $sodium)
                 } else {
                     Button("More nutrients") { showMoreNutrients = true }
                 }

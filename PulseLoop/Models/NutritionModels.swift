@@ -9,10 +9,10 @@ enum MealType: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .breakfast: return "Breakfast"
-        case .lunch: return "Lunch"
-        case .dinner: return "Dinner"
-        case .snack: return "Snack"
+        case .breakfast: return String(localized: "Breakfast")
+        case .lunch: return String(localized: "Lunch")
+        case .dinner: return String(localized: "Dinner")
+        case .snack: return String(localized: "Snack")
         }
     }
 

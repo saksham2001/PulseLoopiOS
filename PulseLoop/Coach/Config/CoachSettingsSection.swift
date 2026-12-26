@@ -10,10 +10,10 @@ import UserNotifications
 struct CoachSettingsSection: View {
     /// Footer for the Capabilities group, explaining what the location & weather
     /// toggle actually shares with the provider.
-    private static let environmentContextFooter = """
+    private static let environmentContextFooter = String(localized: """
         Location & weather shares your city name and current weather with the AI provider \
         so coaching can account for conditions. Never shares your precise location.
-        """
+        """)
 
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \CoachMemory.importance, order: .reverse) private var memories: [CoachMemory]
@@ -39,11 +39,11 @@ struct CoachSettingsSection: View {
         case .userGeminiKey:
             return GeminiModel(rawValue: selected)?.label ?? selected
         case .userOpenRouterKey:
-            return selected == customModelTag ? "Custom…" : (OpenRouterModel(rawValue: selected)?.label ?? selected)
+            return selected == customModelTag ? String(localized: "Custom…") : (OpenRouterModel(rawValue: selected)?.label ?? selected)
         case .userMiniMaxKey:
             return MiniMaxModel(rawValue: selected)?.label ?? selected
         case .localOpenAICompat:
-            return store.settings.resolvedLocalModel.isEmpty ? "Not set" : store.settings.resolvedLocalModel
+            return store.settings.resolvedLocalModel.isEmpty ? String(localized: "Not set") : store.settings.resolvedLocalModel
         default:
             return CoachModel(rawValue: selected)?.label ?? selected
         }
@@ -119,10 +119,10 @@ struct CoachSettingsSection: View {
     }
 
     var body: some View {
-        StatusCopy(title: "Status", body: flags.statusLine)
+        StatusCopy(title: String(localized: "Status"), body: flags.statusLine)
 
-        SettingsGroup(header: "AI Coach") {
-            FormToggleRow(title: "Enable AI Coach", isOn: masterEnabledBinding)
+        SettingsGroup(header: String(localized: "AI Coach")) {
+            FormToggleRow(title: String(localized: "Enable AI Coach"), isOn: masterEnabledBinding)
         }
         .alert("Enable Coach Check-Ins?", isPresented: $askEnableCheckIns) {
             Button("Enable") { enableCheckIns() }
@@ -139,8 +139,8 @@ struct CoachSettingsSection: View {
         }
 
         if store.settings.coachMasterEnabled {
-            SettingsGroup(header: "Provider") {
-                FormMenuRow(title: "Provider", value: store.settings.providerMode.label) {
+            SettingsGroup(header: String(localized: "Provider")) {
+                FormMenuRow(title: String(localized: "Provider"), value: store.settings.providerMode.label) {
                     Picker("Provider", selection: providerBinding) {
                         ForEach(CoachProviderMode.allCases) { mode in
                             Text(mode.label).tag(mode)
@@ -156,7 +156,7 @@ struct CoachSettingsSection: View {
                     // of the server setup below rather than in a fixed picker here.
                     EmptyView()
                 } else {
-                    FormMenuRow(title: "Model", value: currentModelLabel) {
+                    FormMenuRow(title: String(localized: "Model"), value: currentModelLabel) {
                         Picker("Model", selection: modelPickerBinding) {
                             switch store.settings.providerMode {
                             case .userGeminiKey:
@@ -189,7 +189,7 @@ struct CoachSettingsSection: View {
                 // (GPT-6 Sol rejects None, DeepSeek has no Medium), so the picker lists
                 // only what the selected model accepts.
                 if !store.settings.reasoningEffortOptions.isEmpty {
-                    FormValueRow(title: "Reasoning") {
+                    FormValueRow(title: String(localized: "Reasoning")) {
                         Picker("Reasoning", selection: reasoningEffortBinding) {
                             Text("Default").tag("")
                             ForEach(store.settings.reasoningEffortOptions) { effort in
@@ -207,7 +207,7 @@ struct CoachSettingsSection: View {
             if effectiveKeyProvider == .userOpenAIKey {
                 apiKeyField(
                     placeholder: "sk-…",
-                    hint: "Stored only in your device Keychain. Used to call OpenAI directly.",
+                    hint: String(localized: "Stored only in your device Keychain. Used to call OpenAI directly."),
                     draft: $keyDraft,
                     showRaw: $showKey,
                     hasSaved: hasSavedKey,
@@ -218,7 +218,7 @@ struct CoachSettingsSection: View {
             } else if effectiveKeyProvider == .userGeminiKey {
                 apiKeyField(
                     placeholder: "AIza…",
-                    hint: "Stored only in your device Keychain. Used to call Gemini directly.",
+                    hint: String(localized: "Stored only in your device Keychain. Used to call Gemini directly."),
                     draft: $geminiKeyDraft,
                     showRaw: $showGeminiKey,
                     hasSaved: hasGeminiKey,
@@ -229,7 +229,7 @@ struct CoachSettingsSection: View {
             } else if effectiveKeyProvider == .userOpenRouterKey {
                 apiKeyField(
                     placeholder: "sk-or-v1-…",
-                    hint: "Stored only in your device Keychain. Used to call OpenRouter directly.",
+                    hint: String(localized: "Stored only in your device Keychain. Used to call OpenRouter directly."),
                     draft: $openRouterKeyDraft,
                     showRaw: $showOpenRouterKey,
                     hasSaved: hasOpenRouterKey,
@@ -239,8 +239,8 @@ struct CoachSettingsSection: View {
                 )
             } else if effectiveKeyProvider == .userMiniMaxKey {
                 apiKeyField(
-                    placeholder: "MiniMax API key",
-                    hint: "Stored only in your device Keychain. Used to call MiniMax directly.",
+                    placeholder: String(localized: "MiniMax API key"),
+                    hint: String(localized: "Stored only in your device Keychain. Used to call MiniMax directly."),
                     draft: $minimaxKeyDraft,
                     showRaw: $showMiniMaxKey,
                     hasSaved: hasMiniMaxKey,
@@ -255,9 +255,9 @@ struct CoachSettingsSection: View {
                 // The key field stays here so it looks and behaves exactly like every other
                 // provider's — it is simply optional for this one.
                 apiKeyField(
-                    placeholder: "Optional API key",
-                    hint: "Only needed if you started your server with --api-key. Ollama ignores it "
-                        + "entirely. Stored in your device Keychain.",
+                    placeholder: String(localized: "Optional API key"),
+                    hint: String(localized: "Only needed if you started your server with --api-key. Ollama ignores it ")
+                        + String(localized: "entirely. Stored in your device Keychain."),
                     draft: $localKeyDraft,
                     showRaw: $showLocalKey,
                     hasSaved: hasLocalKey,
@@ -270,8 +270,8 @@ struct CoachSettingsSection: View {
             // OpenRouter-only routing controls: provider-level privacy and sort
             // options the native OpenAI/Gemini clients don't have.
             if store.settings.providerMode == .userOpenRouterKey {
-                SettingsGroup(header: "Routing") {
-                    FormToggleRow(title: "Privacy routing", isOn: privacyRoutingBinding)
+                SettingsGroup(header: String(localized: "Routing")) {
+                    FormToggleRow(title: String(localized: "Privacy routing"), isOn: privacyRoutingBinding)
 
                     let fable = OpenRouterModel.claudeFable.rawValue
                     let model = store.settings.openRouterModel
@@ -281,7 +281,7 @@ struct CoachSettingsSection: View {
                             .foregroundStyle(PulseColors.textMuted)
                     }
 
-                    FormValueRow(title: "Provider sort") {
+                    FormValueRow(title: String(localized: "Provider sort")) {
                         Picker("Provider sort", selection: providerSortBinding) {
                             Text("Default").tag("")
                             Text("Price").tag("price")
@@ -294,7 +294,7 @@ struct CoachSettingsSection: View {
                 }
             }
 
-            SettingsGroup(header: "Capabilities", footer: Self.environmentContextFooter) {
+            SettingsGroup(header: String(localized: "Capabilities"), footer: Self.environmentContextFooter) {
                 // Web search is provider-hosted. MiniMax's API exposes no web search,
                 // and the on-device model is tool-less — so the toggle is only offered
                 // for providers that can actually search.
@@ -304,19 +304,19 @@ struct CoachSettingsSection: View {
                    // spec defensively, and offering the switch would only promise something the
                    // server can't do.
                    store.settings.providerMode != .localOpenAICompat {
-                    FormToggleRow(title: "Web search", isOn: webSearchBinding)
+                    FormToggleRow(title: String(localized: "Web search"), isOn: webSearchBinding)
                 }
 
-                FormToggleRow(title: "AI actions (set goals, log, edit)", isOn: writeToolsBinding)
-                FormToggleRow(title: "Live ring measurements", isOn: liveMeasurementsBinding)
-                FormToggleRow(title: "Use location & weather", isOn: environmentContextBinding)
+                FormToggleRow(title: String(localized: "AI actions (set goals, log, edit)"), isOn: writeToolsBinding)
+                FormToggleRow(title: String(localized: "Live ring measurements"), isOn: liveMeasurementsBinding)
+                FormToggleRow(title: String(localized: "Use location & weather"), isOn: environmentContextBinding)
                 if showsImageInputToggle {
-                    FormToggleRow(title: "Image input (attach photos)", isOn: imageInputBinding)
+                    FormToggleRow(title: String(localized: "Image input (attach photos)"), isOn: imageInputBinding)
                 }
             }
 
             if !memories.isEmpty {
-                SettingsGroup(header: "Coach memory") {
+                SettingsGroup(header: String(localized: "Coach memory")) {
                     ForEach(memories) { memory in memoryRow(memory) }
                 }
             }
@@ -391,10 +391,11 @@ struct CoachSettingsSection: View {
                 }
 
                 HStack(spacing: 8) {
-                    QuickActionButton(label: hasSaved ? "Update key" : "Save key", accent: true) { onSave() }
+                    QuickActionButton(label: hasSaved ? String(localized: "Update key") : String(localized: "Save key"),
+                        accent: true) { onSave() }
                         .disabled(draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     if hasSaved {
-                        QuickActionButton(label: "Remove") { onRemove() }
+                        QuickActionButton(label: String(localized: "Remove")) { onRemove() }
                     }
                 }
 
@@ -427,7 +428,8 @@ struct CoachSettingsSection: View {
                         .foregroundStyle(PulseColors.textPrimary)
                 }
                 Text(availability.isAvailable
-                     ? "Coach uses Apple's updated on-device model on iOS 27 and later. It works offline and needs no API key."
+                     ? String(localized:
+                         "Coach uses Apple's updated on-device model on iOS 27 and later. It works offline and needs no API key.")
                      : availability.statusMessage)
                     .font(PulseFont.caption.weight(.regular))
                     .foregroundStyle(PulseColors.textSecondary)

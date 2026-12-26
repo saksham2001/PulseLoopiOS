@@ -158,11 +158,11 @@ final class BatteryAlertMonitor {
         let content = UNMutableNotificationContent()
         switch alert {
         case let .low(percent):
-            content.title = "Ring battery low"
-            content.body = "Your ring is at \(percent)%. Charge it soon so tracking doesn't stop."
+            content.title = String(localized: "Ring battery low")
+            content.body = String(localized: "Your ring is at \(percent)%. Charge it soon so tracking doesn't stop.")
         case let .critical(percent):
-            content.title = "Ring battery critically low"
-            content.body = "Your ring is at \(percent)% and will shut down soon. Charge it now."
+            content.title = String(localized: "Ring battery critically low")
+            content.body = String(localized: "Your ring is at \(percent)% and will shut down soon. Charge it now.")
         }
         content.sound = .default
         // Shared identifier: a critical alert replaces a still-pending low one.

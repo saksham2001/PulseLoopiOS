@@ -60,10 +60,10 @@ struct StressGaugeChart: View {
     var height: CGFloat = 160
 
     private let zones: [(upper: Double, color: Color, label: String)] = [
-        (29, PulseColors.success, "Relaxed"),
-        (59, PulseColors.info, "Normal"),
-        (79, PulseColors.warning, "Medium"),
-        (100, PulseColors.danger, "High"),
+        (29, PulseColors.success, String(localized: "Relaxed")),
+        (59, PulseColors.info, String(localized: "Normal")),
+        (79, PulseColors.warning, String(localized: "Medium")),
+        (100, PulseColors.danger, String(localized: "High")),
     ]
 
     private var zone: (upper: Double, color: Color, label: String) {
@@ -488,7 +488,7 @@ struct SleepHypnogramView: View {
         let safe = totalMin > 0 ? totalMin : 1
         let offsets = [0, safe / 3, safe * 2 / 3, safe]
         let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"
+        formatter.setLocalizedDateFormatFromTemplate("jmm")
         return offsets.map { offset in
             if let start = startTs {
                 let date = start.addingTimeInterval(Double(offset) * 60)
@@ -547,7 +547,7 @@ struct SleepHypnogramView: View {
                     let gutterWidth = Self.plotInsets.leading - Self.labelLeading
 
                     ForEach(lanes, id: \.self) { stage in
-                        Text(stage.rawValue.uppercased())
+                        Text(NSLocalizedString(stage.rawValue.uppercased(), comment: "Sleep stage"))
                             .font(PulseFont.micro.weight(.semibold))
                             .tracking(1.4)
                             .foregroundStyle(SleepStageColors.color(for: stage))
@@ -708,7 +708,7 @@ struct SleepHypnogramView: View {
     /// are offsets from sleep start ("DEEP · 0:58 – 1:44"), matching the relative tick labels.
     static func readoutText(stage: SleepStage, startMinute: Int, durationMinutes: Int, startTs: Date?,
                             locale: Locale = .current) -> String {
-        let name = stage.rawValue.uppercased()
+        let name = NSLocalizedString(stage.rawValue.uppercased(), comment: "Sleep stage")
         let endMinute = startMinute + durationMinutes
         guard let startTs else {
             func rel(_ m: Int) -> String { "\(m / 60):" + String(format: "%02d", m % 60) }
@@ -718,11 +718,13 @@ struct SleepHypnogramView: View {
         let end = startTs.addingTimeInterval(Double(endMinute) * 60)
         let full = DateFormatter()
         full.locale = locale
-        full.dateFormat = "h:mm a"
+        // Preserve the compact AM/PM range in English and honor 24-hour user preferences.
+        let format = DateFormatter.dateFormat(fromTemplate: "jmm", options: 0, locale: locale) ?? "HH:mm"
+        full.dateFormat = format.replacingOccurrences(of: "\u{202F}", with: " ")
         let calendar = Calendar.current
         let sameMeridiem = calendar.isDate(start, inSameDayAs: end)
             && (calendar.component(.hour, from: start) < 12) == (calendar.component(.hour, from: end) < 12)
-        if sameMeridiem {
+        if sameMeridiem && format.hasSuffix("a") {
             let short = DateFormatter()
             short.locale = locale
             short.dateFormat = "h:mm"
@@ -736,15 +738,16 @@ struct SleepHypnogramView: View {
     static func accessibilitySummary(stages: [(stage: SleepStage, minutes: Int)]) -> String {
         var totals: [SleepStage: Int] = [:]
         for entry in stages { totals[entry.stage, default: 0] += entry.minutes }
-        func plural(_ n: Int, _ unit: String) -> String { "\(n) \(unit)\(n == 1 ? "" : "s")" }
         let parts: [String] = [SleepStage.deep, .light, .rem, .awake].compactMap { stage in
             guard let minutes = totals[stage], minutes > 0 else { return nil }
-            let name = stage == .rem ? "REM" : stage.rawValue.capitalized
+            let name = stage == .rem ? String(localized: "REM") : NSLocalizedString(stage.rawValue.capitalized, comment: "Sleep stage")
             let h = minutes / 60, m = minutes % 60
-            if h > 0 && m > 0 { return "\(name) \(plural(h, "hour")) \(plural(m, "minute"))" }
-            if h > 0 { return "\(name) \(plural(h, "hour"))" }
-            return "\(name) \(plural(m, "minute"))"
+            let hours = h == 1 ? String(localized: "1 hour") : String(localized: "\(h) hours")
+            let minutesText = m == 1 ? String(localized: "1 minute") : String(localized: "\(m) minutes")
+            if h > 0 && m > 0 { return "\(name) \(hours) \(minutesText)" }
+            return "\(name) \(h > 0 ? hours : minutesText)"
         }
-        return parts.isEmpty ? "No stage data" : parts.joined(separator: ", ")
+        let separator = String(localized: ", ", comment: "Separator in a list of sleep stages")
+        return parts.isEmpty ? String(localized: "No stage data") : parts.joined(separator: separator)
     }
 }

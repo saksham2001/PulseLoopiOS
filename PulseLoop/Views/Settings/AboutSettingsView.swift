@@ -33,10 +33,10 @@ struct AboutSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                SettingsGroup(header: "App") {
+                SettingsGroup(header: String(localized: "App")) {
                     FormField {
                         Button(action: registerVersionTap) {
-                            StatusCopy(title: "Version", body: appVersionLabel)
+                            StatusCopy(title: String(localized: "Version"), body: appVersionLabel)
                         }
                         .buttonStyle(VersionRowButtonStyle())
                         .overlay {
@@ -73,22 +73,22 @@ struct AboutSettingsView: View {
                     """
                 )
 
-                SettingsGroup(header: "Project") {
+                SettingsGroup(header: String(localized: "Project")) {
                     linkCard(
                         icon: "chevron.left.forwardslash.chevron.right",
-                        title: "Source on GitHub",
+                        title: String(localized: "Source on GitHub"),
                         subtitle: "github.com/saksham2001/PulseLoopiOS",
                         url: repoURL
                     )
                     linkCard(
                         icon: "bubble.left.and.bubble.right.fill",
-                        title: "Join the Discord",
+                        title: String(localized: "Join the Discord"),
                         subtitle: "discord.gg/t9y85ebaKD",
                         url: discordURL
                     )
                 }
                 StatusCopy(
-                    title: "License",
+                    title: String(localized: "License"),
                     body: """
                     Creative Commons Attribution 4.0 International (CC BY 4.0). Free to share and \
                     adapt, including commercially, with appropriate credit: PulseLoop by Saksham Bhutani.
@@ -98,7 +98,7 @@ struct AboutSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("About")
+        .pageChrome(String(localized: "About"))
         .overlay(alignment: .bottom) {
             if let toast {
                 Text(toast)
@@ -122,7 +122,7 @@ struct AboutSettingsView: View {
         lastVersionTap = now
 
         guard !developerUnlocked else {
-            showToast("Developer options are already enabled.")
+            showToast(String(localized: "Developer options are already enabled."))
             return
         }
 
@@ -132,7 +132,7 @@ struct AboutSettingsView: View {
             // Leave versionTapCount at the threshold so the trigger observes it (success haptic +
             // final bounce); the `developerUnlocked` guard stops any further counting.
             developerUnlocked = true
-            showToast("You are now a developer!")
+            showToast(String(localized: "You are now a developer!"))
             path.append(AppRoute.debug)
         } else if remaining <= 3 {
             showToast("You're \(remaining) step\(remaining == 1 ? "" : "s") away from Developer options.")

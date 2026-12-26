@@ -139,11 +139,11 @@ struct MeasurementRingView: View {
                 // A real reading is already on the wire: promote it, demote the countdown to a caption.
                 hero(liveValue, unit: unit, caption: "MEASURING · \(clock(remaining(elapsed: elapsed)))")
             } else if countdownWindow != nil {
-                hero("\(remaining(elapsed: elapsed))", unit: "SECONDS", size: timerSize)
+                hero("\(remaining(elapsed: elapsed))", unit: String(localized: "SECONDS"), size: timerSize)
             } else {
                 // No known finish time, so count up. An honest "still working" beats a countdown we
                 // would have to invent.
-                hero(clock(Int(elapsed)), unit: "ELAPSED")
+                hero(clock(Int(elapsed)), unit: String(localized: "ELAPSED"))
             }
         case .locking:
             if let liveValue { hero(liveValue, unit: unit) } else { glyph }

@@ -829,7 +829,7 @@ final class PairingMatchingTests: XCTestCase {
             XCTAssertEqual(model.supportLevel, expected, model.displayName)
             XCTAssertEqual(
                 model.supportLevel.badgeLabel,
-                expected == .limited ? "Limited support" : nil,
+                expected == .limited ? expectedLabel("Limited support", "部分支持") : nil,
                 model.displayName
             )
         }
@@ -851,9 +851,9 @@ final class PairingMatchingTests: XCTestCase {
         }
         // The one we tried is named first — the sentence is "didn't answer as a <tried> ring".
         XCTAssertTrue(RingConnectFailure.message(family: .colmiSmartHealth)
-            .hasPrefix("This ring didn't answer as a SmartHealth ring."))
+            .hasPrefix(expectedLabel("This ring didn't answer as a SmartHealth ring.", "戒指未响应 SmartHealth 协议。")))
         XCTAssertTrue(RingConnectFailure.message(family: .colmiR02)
-            .hasPrefix("This ring didn't answer as a QRing ring."))
+            .hasPrefix(expectedLabel("This ring didn't answer as a QRing ring.", "戒指未响应 QRing 协议。")))
     }
 
     /// A single-firmware family has no other app to suggest, so it must not offer one.

@@ -8,9 +8,9 @@ enum ManualActivityCreationError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidActivityType: return "Choose a valid activity type."
-        case .invalidDuration: return "Duration must be greater than zero."
-        case .endsInFuture: return "The activity must end in the past."
+        case .invalidActivityType: return String(localized: "Choose a valid activity type.")
+        case .invalidDuration: return String(localized: "Duration must be greater than zero.")
+        case .endsInFuture: return String(localized: "The activity must end in the past.")
         }
     }
 }

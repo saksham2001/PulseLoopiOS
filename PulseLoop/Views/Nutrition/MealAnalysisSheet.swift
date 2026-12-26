@@ -115,9 +115,9 @@ struct MealAnalysisSheet: View {
                     }
             } else {
                 HStack(spacing: 12) {
-                    photoButton("camera", "Camera") { showCamera = true }
+                    photoButton("camera", String(localized: "Camera")) { showCamera = true }
                     PhotosPicker(selection: $photosItem, matching: .images) {
-                        photoLabel("photo.on.rectangle", "Library")
+                        photoLabel("photo.on.rectangle", String(localized: "Library"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -136,7 +136,7 @@ struct MealAnalysisSheet: View {
                     .pulseGlass(RoundedRectangle(cornerRadius: PulseRadius.compact, style: .continuous))
             }
 
-            PrimaryButton(title: "Analyze", systemImage: "sparkles") {
+            PrimaryButton(title: String(localized: "Analyze"), systemImage: "sparkles") {
                 Task { await analyze() }
             }
             .disabled(!canAnalyze)
@@ -186,19 +186,19 @@ struct MealAnalysisSheet: View {
                     .padding(12)
                     .pulseGlass(RoundedRectangle(cornerRadius: PulseRadius.compact, style: .continuous))
             }
-            DetailCard(title: "Review & adjust", color: PulseColors.calories) {
+            DetailCard(title: String(localized: "Review & adjust"), color: PulseColors.calories) {
                 VStack(spacing: 10) {
-                    editRow("Name") {
+                    editRow(String(localized: "Name")) {
                         TextField("Meal", text: $name).multilineTextAlignment(.trailing)
                     }
-                    editRow("Calories (kcal)") { numericField($calories) }
-                    editRow("Protein (g)") { numericField($protein) }
-                    editRow("Carbs (g)") { numericField($carbs) }
-                    editRow("Fat (g)") { numericField($fat) }
+                    editRow(String(localized: "Calories (kcal)")) { numericField($calories) }
+                    editRow(String(localized: "Protein (g)")) { numericField($protein) }
+                    editRow(String(localized: "Carbs (g)")) { numericField($carbs) }
+                    editRow(String(localized: "Fat (g)")) { numericField($fat) }
                 }
                 .padding(.top, 12)
             }
-            PrimaryButton(title: "Log meal", systemImage: "checkmark") { save() }
+            PrimaryButton(title: String(localized: "Log meal"), systemImage: "checkmark") { save() }
                 .disabled(!canSave)
                 .opacity(canSave ? 1 : 0.5)
             Button("Re-analyze") { phase = .input }
@@ -216,7 +216,7 @@ struct MealAnalysisSheet: View {
                 .font(PulseFont.subheadline.weight(.regular))
                 .foregroundStyle(PulseColors.textSecondary)
                 .multilineTextAlignment(.center)
-            SecondaryButton(title: "Try again", systemImage: "arrow.clockwise") { phase = .input }
+            SecondaryButton(title: String(localized: "Try again"), systemImage: "arrow.clockwise") { phase = .input }
         }
         .padding(.vertical, 16)
     }
@@ -374,7 +374,12 @@ enum MealEstimator {
             settings: settings, hasAPIKey: apiKey != nil,
             nutritionPrefs: NutritionPrefsStore.shared.prefs)
         guard flags.coachEnabled else {
-            return .failure(EstimateError(message: "AI analysis needs the coach enabled with a cloud provider (Settings → AI Coach). You can still search the database or enter the meal manually."))
+            return .failure(EstimateError(message: String(
+                localized: """
+                    AI analysis needs the coach enabled with a cloud provider (Settings → AI Coach). \
+                    You can still search the database or enter the meal manually.
+                    """
+            )))
         }
 
         var images: [CoachImagePayload] = []
@@ -385,7 +390,7 @@ enum MealEstimator {
                 CoachAttachmentStore.delete(ref)
             }
             guard !images.isEmpty else {
-                return .failure(EstimateError(message: "Couldn't process that photo. Try again or describe the meal."))
+                return .failure(EstimateError(message: String(localized: "Couldn't process that photo. Try again or describe the meal.")))
             }
         }
 
@@ -402,7 +407,8 @@ enum MealEstimator {
             )
             let response = try await client.send(requestBody: body)
             guard let estimate = decode(response.outputText) else {
-                return .failure(EstimateError(message: "The AI didn't return a usable estimate. Try again or enter the meal manually."))
+                return .failure(EstimateError(message: String(localized:
+                    "The AI didn't return a usable estimate. Try again or enter the meal manually.")))
             }
             return .success(estimate)
         } catch {

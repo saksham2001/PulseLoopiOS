@@ -116,7 +116,7 @@ struct SettingsRow: View {
         }
         .buttonStyle(SettingsRowButtonStyle(position: position))
         .accessibilityLabel(item.trailingValue.map { "\(item.title), \($0)" } ?? item.title)
-        .accessibilityHint(item.accessibilityHint ?? "Opens \(item.title)")
+        .accessibilityHint(item.accessibilityHint ?? String(localized: "Opens \(item.title)"))
     }
 }
 
