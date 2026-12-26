@@ -69,7 +69,13 @@ struct PairingView: View {
         let scoped = selectedBrand == Self.allBrandsTab
             ? allModels
             : allModels.filter { $0.brand == selectedBrand }
-        return scoped.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+        return scoped.sorted { $0.localizedDisplayName.localizedCaseInsensitiveCompare($1.localizedDisplayName) == .orderedAscending }
+    }
+
+    private var connectedRingName: String {
+        ble.activeWearableModel?.localizedDisplayName
+            ?? ble.activeDeviceType?.localizedDisplayName
+            ?? selectedModel.localizedDisplayName
     }
 
     private var selectedModel: WearableModel {
@@ -301,7 +307,7 @@ struct PairingView: View {
                     let variant = model.id == selectedModel.id ? effectiveVariant : nil
                     VStack(spacing: (10 * s).rounded()) {
                         RingArtView(tint: model.tint, size: ringSize, imageName: model.imageName)
-                        Text(model.displayName)
+                        Text(model.localizedDisplayName)
                             .font(PulseFont.numberL)
                             .foregroundStyle(PulseColors.textPrimary)
                             .lineLimit(1)
@@ -350,7 +356,7 @@ struct PairingView: View {
                     if isLooking { ble.startScanning() } // re-filter scan as selection scrubs
                 }
                 .frame(maxWidth: 220)
-                .accessibilityLabel("Model \(selectedIndex + 1) of \(models.count): \(selectedModel.displayName)")
+                .accessibilityLabel("Model \(selectedIndex + 1) of \(models.count): \(selectedModel.localizedDisplayName)")
             }
         }
         .frame(maxWidth: .infinity) // center the bar; keep it from driving column width
@@ -433,11 +439,11 @@ struct PairingView: View {
                     if ble.state == .connecting || ble.state == .reconnecting {
                         ProgressView()
                             .accessibilityLabel("Searching") // §4
-                        Text("Connecting to \(selectedModel.displayName)…") // §4
+                        Text("Connecting to \(selectedModel.localizedDisplayName)…") // §4
                     } else {
                         ProgressView()
                             .accessibilityLabel("Searching") // §4
-                        Text("Scanning for \(selectedModel.displayName)…") // §4
+                        Text("Scanning for \(selectedModel.localizedDisplayName)…") // §4
                     }
                 }
                 .font(.caption)
@@ -510,7 +516,7 @@ struct PairingView: View {
                 Text(ring.name).font(.subheadline.weight(.medium)).foregroundStyle(PulseColors.textPrimary)
                 if let type = ring.deviceType {
                     HStack(spacing: 6) {
-                        Text(WearableModel.model(id: ring.wearableModelID)?.displayName ?? type.displayName)
+                        Text(WearableModel.model(id: ring.wearableModelID)?.localizedDisplayName ?? type.localizedDisplayName)
                             .font(.caption2)
                             .foregroundStyle(PulseColors.accent)
                         SupportBadge(level: support) // renders nothing for fully-supported families
@@ -537,7 +543,7 @@ struct PairingView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine) // §5
         .accessibilityLabel(Text( // §5 spoken label with signal level
-            "\(ring.name)\(ring.deviceType.map { ", \($0.displayName)" } ?? "")"
+            "\(ring.name)\(ring.deviceType.map { ", \($0.localizedDisplayName)" } ?? "")"
                 + (support == .limited ? String(localized: ", limited support") : "")
                 + ", \(signalLevel)"
         ))
@@ -561,7 +567,7 @@ struct PairingView: View {
                     .foregroundStyle(PulseColors.success)
                     .scaleEffect(didFireConnected ? 1.0 : 0.3) // §6 checkmark spring
                     .animation(.spring(response: 0.45, dampingFraction: 0.55), value: didFireConnected) // §6
-                Text("Connected to \(ble.activeWearableModel?.displayName ?? ble.activeDeviceType?.displayName ?? selectedModel.displayName)")
+                Text("Connected to \(connectedRingName)")
                     .font(.headline)
                     .foregroundStyle(PulseColors.textPrimary)
             }

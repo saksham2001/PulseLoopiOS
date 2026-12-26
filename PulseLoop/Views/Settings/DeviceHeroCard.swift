@@ -109,8 +109,9 @@ struct DeviceHeroCard: View {
         let battery = ble.batteryPercent ?? device?.batteryPercent
         let status = DeviceHeroStatus.make(
             state: ble.state,
-            connectedName: ble.state == .connected ? wearableModel?.displayName ?? ble.activeDeviceType?.displayName : nil,
-            knownName: wearableModel?.displayName ?? deviceType?.displayName,
+            connectedName: ble.state == .connected
+                ? wearableModel?.localizedDisplayName ?? ble.activeDeviceType?.localizedDisplayName : nil,
+            knownName: wearableModel?.localizedDisplayName ?? deviceType?.localizedDisplayName,
             batteryPercent: battery,
             lastSync: coordinator.lastSyncAt,
             now: Date(),

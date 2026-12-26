@@ -1329,6 +1329,8 @@
 "Your month in sleep" = "本月睡眠";
 "Your personalized baseline unlocks" = "建立你的个人基线";
 "Your ring is paired. Wear it through the day and sync once before bed so PulseLoop can start building your activity and recovery baseline." = "戒指已配对。请白天持续佩戴，睡前同步一次，以便建立活动与恢复基线。";
+"Your ring is at %lld%% and will shut down soon. Charge it now." = "戒指电量仅剩 %lld%%，即将关机。请立即充电。";
+"Your ring is at %lld%%. Charge it soon so tracking doesn't stop." = "戒指电量剩余 %lld%%。请尽快充电，以免记录中断。";
 "Your ring isn't connected. Reconnect it and try again." = "戒指未连接，请重新连接后再试。";
 "Your sleep duration and stage balance were strong. Deep sleep looked supportive, which helped keep the overall score high." = "睡眠时间充足，各阶段较均衡，深睡表现良好，整体评分较高。";
 "Your sleep was in a workable range, with the score shaped mostly by duration and stage balance. Deep and light sleep were readable enough to give a useful recovery snapshot." = "整体睡眠尚可，评分主要取决于时长和各阶段比例。深睡和浅睡的记录可帮助了解恢复情况。";

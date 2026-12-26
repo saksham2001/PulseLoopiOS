@@ -5,6 +5,7 @@ final class MqttDiscoveryTests: XCTestCase {
 
     private func makeDevice(
         name: String = "R02_1234",
+        modelDisplayName: String? = "Colmi R02",
         deviceType: RingDeviceType = .colmiR02,
         capabilities: Set<WearableCapability> = [.battery, .heartRate, .spo2, .hrv, .stress, .temperature, .steps, .sleep, .remSleep],
         peripheralIdentifier: String? = "AA:BB:CC:DD:12:34",
@@ -18,7 +19,7 @@ final class MqttDiscoveryTests: XCTestCase {
             bleAddressHint: nil,
             firmwareVersion: firmware,
             wearableModelID: "colmi-r02",
-            modelDisplayName: "Colmi R02",
+            modelDisplayName: modelDisplayName,
             deviceType: deviceType,
             capabilities: capabilities,
             lastSyncAt: Date(timeIntervalSince1970: 1_700_000_000),
@@ -44,6 +45,14 @@ final class MqttDiscoveryTests: XCTestCase {
         let customIdentity = MqttDiscovery.resolveDeviceIdentity(device: device, prefs: custom)
         XCTAssertEqual(customIdentity.displayName, "Bedroom Ring")
         XCTAssertEqual(customIdentity.slug, "bedroom_ring")
+    }
+
+    /// The slug becomes the state topic, so it must not change with the app's language.
+    func testUnnamedRingFallsBackToTheSameSlugInEveryLanguage() {
+        let device = makeDevice(name: "", modelDisplayName: nil)
+        let identity = MqttDiscovery.resolveDeviceIdentity(device: device, prefs: MqttPrefs())
+        XCTAssertEqual(identity.model, "Colmi / Yawell ring")
+        XCTAssertEqual(identity.slug, "colmi_yawell_ring_1234")
     }
 
     func testCapabilityAndDataGating() {

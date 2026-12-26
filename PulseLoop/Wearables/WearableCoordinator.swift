@@ -33,19 +33,24 @@ enum RingDeviceType: String, Codable, CaseIterable, Sendable {
     /// "Colmi R11 (Da Rings app)" card. See `CRPCoordinator`.
     case crp
 
-    /// Human-facing default name when no advertised name is available.
+    /// Default name when no advertised name is available. Always English: it is saved as `Device.name`,
+    /// compared with saved names, and published over MQTT, so it can't change with the app's language.
+    /// Show `localizedDisplayName` on screen instead.
     var displayName: String {
         switch self {
         case .jring: return "SMART_RING"
-        case .colmiR02: return String(localized: "Colmi / Yawell ring")
-        case .tk5: return String(localized: "TK5 ring")
-        case .colmiSmartHealth: return String(localized: "Colmi ring (SmartHealth)")
+        case .colmiR02: return "Colmi / Yawell ring"
+        case .tk5: return "TK5 ring"
+        case .colmiSmartHealth: return "Colmi ring (SmartHealth)"
         case .luckRing: return "LuckRing"
-        case .ycbt: return String(localized: "YCBT / SmartHealth ring")
-        case .rwfit: return String(localized: "RWfit ring")
-        case .crp: return String(localized: "Colmi / Moyoung ring (CRP)")
+        case .ycbt: return "YCBT / SmartHealth ring"
+        case .rwfit: return "RWfit ring"
+        case .crp: return "Colmi / Moyoung ring (CRP)"
         }
     }
+
+    /// `displayName` in the app's language, for display only.
+    var localizedDisplayName: String { NSLocalizedString(displayName, comment: "Ring family name") }
 }
 
 /// The advertisement facts a coordinator needs to claim a discovered peripheral, wrapped so

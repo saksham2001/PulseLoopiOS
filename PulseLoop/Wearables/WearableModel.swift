@@ -9,6 +9,8 @@ import SwiftUI
 /// mature that driver is, which the pairing screen surfaces as a "Limited support" badge.
 struct WearableModel: Identifiable {
     let id: String
+    /// Always English, like `RingDeviceType.displayName`: it reaches MQTT and diagnostics. Show
+    /// `localizedDisplayName` on screen instead.
     let displayName: String
     /// Marketing brand, used to group models under the pairing screen's brand tabs.
     let brand: String
@@ -40,6 +42,10 @@ struct WearableModel: Identifiable {
     /// never from the carousel fallback (`RingBLEClient.modelExtraCapabilities`). Add a model only once
     /// it is shown to work on real hardware.
     var extraCapabilities: Set<WearableCapability> = []
+
+    /// `displayName` in the app's language, for display only. Most models are product names and read the
+    /// same in every language.
+    var localizedDisplayName: String { NSLocalizedString(displayName, comment: "Ring model name") }
 
     /// Maturity of this model's driver, mirrored from its `family` (the real source of truth).
     var supportLevel: WearableSupportLevel { family.supportLevel }
@@ -245,7 +251,7 @@ extension WearableModel {
     /// pattern list is user-facing identity only, and it gets filled in from the first diagnostics
     /// export. No `imageName`: `RingArtView`'s generic fallback is the honest choice until then.
     static let rwfitRing = WearableModel(
-        id: "rwfit-ring", displayName: String(localized: "RWfit ring"), brand: "RWfit", family: .rwfit,
+        id: "rwfit-ring", displayName: "RWfit ring", brand: "RWfit", family: .rwfit,
         tint: PulseColors.spo2, blurb: String(localized: "HR · SpO₂ · Sleep · Steps — works with RWfit-app rings"),
         advertisedNamePatterns: []
     )

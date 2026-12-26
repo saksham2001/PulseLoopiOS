@@ -15,10 +15,10 @@ struct WearableSettingsView: View {
     private var batteryPercent: Int? { ble.batteryPercent ?? devices.first?.batteryPercent }
     private var wearableDisplayName: String {
         let storedModel = WearableModel.model(id: devices.first?.wearableModelID)
-        return ble.activeWearableModel?.displayName
-            ?? storedModel?.displayName
-            ?? ble.activeDeviceType?.displayName
-            ?? devices.first?.deviceType.displayName
+        return ble.activeWearableModel?.localizedDisplayName
+            ?? storedModel?.localizedDisplayName
+            ?? ble.activeDeviceType?.localizedDisplayName
+            ?? devices.first?.deviceType.localizedDisplayName
             ?? String(localized: "Connected ring")
     }
 

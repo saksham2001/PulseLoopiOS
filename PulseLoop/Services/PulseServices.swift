@@ -1207,7 +1207,7 @@ enum ActivityRecorderService {
             measurementId: measurementId,
             kind: kind.rawValue,
             value: value,
-            unit: kind == .heartRate ? String(localized: "bpm") : "%",
+            unit: kind == .heartRate ? "bpm" : "%",
             timestamp: timestamp,
             source: source.rawValue,
             confidence: confidence

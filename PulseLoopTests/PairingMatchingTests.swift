@@ -416,8 +416,8 @@ final class PairingMatchingTests: XCTestCase {
 
     func testUnknownLegacyColmiHasNoExactModel() {
         XCTAssertNil(WearableModel.resolve(advertisedName: nil, selectedModelID: nil, family: .colmiR02))
-        XCTAssertEqual(RingDeviceType.colmiR02.displayName, expectedLabel("Colmi / Yawell ring", "Colmi / Yawell 戒指"))
-        XCTAssertEqual(RingDeviceType.colmiSmartHealth.displayName, expectedLabel("Colmi ring (SmartHealth)", "Colmi 戒指（SmartHealth）"))
+        XCTAssertEqual(RingDeviceType.colmiR02.displayName, "Colmi / Yawell ring")
+        XCTAssertEqual(RingDeviceType.colmiSmartHealth.displayName, "Colmi ring (SmartHealth)")
     }
 
     func testColmiR11ReusesYawellR11Image() {
@@ -798,7 +798,7 @@ final class PairingMatchingTests: XCTestCase {
         XCTAssertEqual(WearableModel.colmiR11CRP.supportLevel, .limited)
         XCTAssertNil(RingAppVariant(family: .crp), "single-firmware family — no app picker")
         XCTAssertTrue(WearableModel.colmiR11CRP.appVariants.isEmpty)
-        XCTAssertEqual(RingDeviceType.crp.displayName, expectedLabel("Colmi / Moyoung ring (CRP)", "Colmi / Moyoung 戒指（CRP）"))
+        XCTAssertEqual(RingDeviceType.crp.displayName, "Colmi / Moyoung ring (CRP)")
     }
 
     /// The CRP card reuses the Yawell R11 art (same physical ring as the QRing-firmware `colmiR11`).
