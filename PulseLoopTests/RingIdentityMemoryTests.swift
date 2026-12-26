@@ -202,6 +202,37 @@ final class RingIdentityMemoryTests: XCTestCase {
         XCTAssertEqual(device.deviceType, .tk5)
     }
 
+    /// `displayName` is saved, compared and published, so it stays English in every language. Only the
+    /// on-screen name is translated.
+    func testOnlyTheOnScreenRingNameIsTranslated() {
+        XCTAssertEqual(RingDeviceType.allCases.map(\.displayName), [
+            "SMART_RING", "Colmi / Yawell ring", "TK5 ring", "Colmi ring (SmartHealth)",
+            "LuckRing", "YCBT / SmartHealth ring", "RWfit ring", "Colmi / Moyoung ring (CRP)",
+        ])
+        XCTAssertEqual(WearableModel.rwfitRing.displayName, "RWfit ring")
+
+        XCTAssertEqual(RingDeviceType.jring.localizedDisplayName, "SMART_RING")
+        XCTAssertEqual(RingDeviceType.colmiR02.localizedDisplayName, expectedLabel("Colmi / Yawell ring", "Colmi / Yawell 戒指"))
+        XCTAssertEqual(WearableModel.rwfitRing.localizedDisplayName, expectedLabel("RWfit ring", "RWfit 戒指"))
+        XCTAssertEqual(WearableModel.colmiR11.localizedDisplayName, WearableModel.colmiR11.displayName)
+    }
+
+    /// Placeholder names are saved in English whatever language the app was in, so one saved before the
+    /// phone changed language is still recognised, and the next ring's own name replaces it.
+    func testAPlaceholderSavedInEnglishIsReplacedInEveryLanguage() throws {
+        let context = try TestSupport.makeContext()
+        let device = Device()
+        device.name = "Colmi / Yawell ring"
+        context.insert(device)
+        try context.save()
+
+        EventPersistenceSubscriber(context: context).persist(.deviceIdentified(
+            deviceType: .tk5, wearableModelID: "tk5", advertisedName: "TK5 24AA", capabilities: []
+        ))
+
+        XCTAssertEqual(try XCTUnwrap(DeviceRepository.current(context: context)).name, "TK5 24AA")
+    }
+
     /// Forget alone: nothing may keep naming a ring that is no longer paired, so the export taken between
     /// Forget and the next pairing names nothing rather than the ring the user just removed.
     func testForgettingARingLeavesNothingNamingIt() throws {
@@ -230,6 +261,6 @@ final class RingIdentityMemoryTests: XCTestCase {
         ))
 
         let device = try XCTUnwrap(DeviceRepository.current(context: context))
-        XCTAssertEqual(device.name, RingDeviceType.tk5.displayName)
+        XCTAssertEqual(device.name, "TK5 ring")
     }
 }

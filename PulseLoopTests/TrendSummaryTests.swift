@@ -45,6 +45,6 @@ final class TrendSummaryTests: XCTestCase {
         // Latest value (42) is below the baseline mean → falling vs baseline.
         let trend = TrendSummary.compute(samples: samples([48, 45, 42]), metric: .hrv, baseline: baseline, unitLabel: "ms")
         XCTAssertEqual(trend.direction, .falling)
-        XCTAssertEqual(trend.deltaText?.contains("baseline"), true)
+        XCTAssertEqual(trend.deltaText?.contains(expectedLabel("baseline", "基线")), true)
     }
 }

@@ -45,7 +45,7 @@ struct WorkoutMapView: View {
                 MapPolyline(coordinates: coordinates)
                     .stroke(routeGradient, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 if let start = coordinates.first {
-                    Annotation("Start", coordinate: start) { marker(PulseColors.success) }
+                    Annotation(String(localized: "Start"), coordinate: start) { marker(PulseColors.success) }
                 }
                 if let end = coordinates.last {
                     Annotation("", coordinate: end) { currentMarker }

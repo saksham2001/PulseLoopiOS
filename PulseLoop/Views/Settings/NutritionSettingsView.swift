@@ -23,9 +23,9 @@ struct NutritionSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 SettingsGroup(
-                    footer: "Meals are stored only on this device. Nothing is shared unless you turn it on below."
+                    footer: String(localized: "Meals are stored only on this device. Nothing is shared unless you turn it on below.")
                 ) {
-                    FormToggleRow(title: "Track nutrition", isOn: prefs.masterEnabled)
+                    FormToggleRow(title: String(localized: "Track nutrition"), isOn: prefs.masterEnabled)
                 }
 
                 NutritionGoalsGroup()
@@ -36,8 +36,8 @@ struct NutritionSettingsView: View {
                     .disabled(!masterOn)
                     .opacity(masterOn ? 1 : 0.5)
 
-                SettingsGroup(header: "Display") {
-                    FormToggleRow(title: "Show on Today & widgets", isOn: prefs.showOnToday)
+                SettingsGroup(header: String(localized: "Display")) {
+                    FormToggleRow(title: String(localized: "Show on Today & widgets"), isOn: prefs.showOnToday)
                 }
                 .disabled(!masterOn)
                 .opacity(masterOn ? 1 : 0.5)
@@ -45,7 +45,7 @@ struct NutritionSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Nutrition")
+        .pageChrome(String(localized: "Nutrition"))
         .onChange(of: store.prefs.masterEnabled) { _, _ in
             // Tiles/cards/widgets gate on the master toggle — nudge dependents immediately.
             PulseDataChange.shared.notify()
@@ -59,19 +59,19 @@ struct NutritionSettingsView: View {
     /// so the glass-backed group never changes shape.
     private var integrationsGroup: some View {
         SettingsGroup(
-            header: "Integrations",
-            footer: "Sharing with the coach adds your meals and goals to its context and check-ins. "
-                + "Apple Health export writes dietary energy and macros (requires Apple Health sync to be on)."
+            header: String(localized: "Integrations"),
+            footer: String(localized: "Sharing with the coach adds your meals and goals to its context and check-ins. ")
+                + String(localized: "Apple Health export writes dietary energy and macros (requires Apple Health sync to be on).")
         ) {
-            FormToggleRow(title: "Share meals with Coach", isOn: prefs.shareWithCoach)
-            FormToggleRow(title: "Mention in check-ins", isOn: prefs.includeInNotifications)
+            FormToggleRow(title: String(localized: "Share meals with Coach"), isOn: prefs.shareWithCoach)
+            FormToggleRow(title: String(localized: "Mention in check-ins"), isOn: prefs.includeInNotifications)
                 .disabled(!store.prefs.shareWithCoach)
                 .opacity(store.prefs.shareWithCoach ? 1 : 0.5)
-            FormToggleRow(title: "Allow meal photo analysis", isOn: prefs.photoAnalysisEnabled)
+            FormToggleRow(title: String(localized: "Allow meal photo analysis"), isOn: prefs.photoAnalysisEnabled)
                 .disabled(!store.prefs.shareWithCoach)
                 .opacity(store.prefs.shareWithCoach ? 1 : 0.5)
             FormToggleRow(
-                title: "Export to Apple Health",
+                title: String(localized: "Export to Apple Health"),
                 isOn: Binding(
                     get: { healthStore.prefs.syncNutrition },
                     set: { healthStore.prefs.syncNutrition = $0 }
@@ -101,24 +101,24 @@ private struct NutritionGoalsGroup: View {
 
     var body: some View {
         SettingsGroup(
-            header: "Daily targets",
-            footer: "Set targets yourself, or ask the coach to suggest them from your profile and activity."
+            header: String(localized: "Daily targets"),
+            footer: String(localized: "Set targets yourself, or ask the coach to suggest them from your profile and activity.")
         ) {
             FormField {
-                stepperRow("Calories", value: $kcal, range: 0...4500, step: 50,
-                           format: { $0 == 0 ? "Not set" : "\(Int($0).formatted()) kcal" })
+                stepperRow(String(localized: "Calories"), value: $kcal, range: 0...4500, step: 50,
+                           format: { $0 == 0 ? String(localized: "Not set") : "\(Int($0).formatted()) kcal" })
             }
             FormField {
-                stepperRow("Protein", value: $protein, range: 0...300, step: 5,
-                           format: { $0 == 0 ? "Not set" : "\(Int($0)) g" })
+                stepperRow(String(localized: "Protein"), value: $protein, range: 0...300, step: 5,
+                           format: { $0 == 0 ? String(localized: "Not set") : "\(Int($0)) g" })
             }
             FormField {
-                stepperRow("Carbs", value: $carbs, range: 0...500, step: 5,
-                           format: { $0 == 0 ? "Not set" : "\(Int($0)) g" })
+                stepperRow(String(localized: "Carbs"), value: $carbs, range: 0...500, step: 5,
+                           format: { $0 == 0 ? String(localized: "Not set") : "\(Int($0)) g" })
             }
             FormField {
-                stepperRow("Fat", value: $fat, range: 0...200, step: 5,
-                           format: { $0 == 0 ? "Not set" : "\(Int($0)) g" })
+                stepperRow(String(localized: "Fat"), value: $fat, range: 0...200, step: 5,
+                           format: { $0 == 0 ? String(localized: "Not set") : "\(Int($0)) g" })
             }
             // Always-present helper row (static glass tree — see the view doc comment);
             // only its text and the button's enabled state change.
@@ -144,9 +144,9 @@ private struct NutritionGoalsGroup: View {
     }
 
     private var helperText: String {
-        guard kcal > 0 else { return "Set a calorie goal to balance macros" }
-        guard macrosSet else { return "Macros not set" }
-        return "Macros = \(Int(macroKcal).formatted()) kcal"
+        guard kcal > 0 else { return String(localized: "Set a calorie goal to balance macros") }
+        guard macrosSet else { return String(localized: "Macros not set") }
+        return String(localized: "Macros = \(Int(macroKcal).formatted()) kcal")
     }
 
     /// Redistribute the calorie goal across macros at 30% protein / 40% carbs / 30% fat.

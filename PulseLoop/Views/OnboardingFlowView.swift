@@ -162,12 +162,18 @@ struct OnboardingWelcomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let features = [
-        OnboardingItem(icon: "dollarsign.circle.fill", title: "No subscription", detail: "Own your ring data", tint: PulseColors.success),
-        OnboardingItem(icon: "lock.shield.fill", title: "Privacy first", detail: "Stays on your device", tint: PulseColors.info),
-        OnboardingItem(icon: "sparkles", title: "AI coach", detail: "Learns your baseline", tint: PulseColors.accent),
-        OnboardingItem(icon: "waveform.path.ecg", title: "Your vitals", detail: "HR, SpO₂, HRV, stress", tint: PulseColors.heartRate),
-        OnboardingItem(icon: "moon.stars.fill", title: "Sleep tracking", detail: "Stages & trends", tint: PulseColors.sleep),
-        OnboardingItem(icon: "figure.run", title: "Workouts", detail: "Live activity tracking", tint: PulseColors.steps),
+        OnboardingItem(icon: "dollarsign.circle.fill", title: String(localized: "No subscription"),
+            detail: String(localized: "Own your ring data"), tint: PulseColors.success),
+        OnboardingItem(icon: "lock.shield.fill", title: String(localized: "Privacy first"),
+            detail: String(localized: "Stays on your device"), tint: PulseColors.info),
+        OnboardingItem(icon: "sparkles", title: String(localized: "AI coach"),
+            detail: String(localized: "Learns your baseline"), tint: PulseColors.accent),
+        OnboardingItem(icon: "waveform.path.ecg", title: String(localized: "Your vitals"),
+            detail: String(localized: "HR, SpO₂, HRV, stress"), tint: PulseColors.heartRate),
+        OnboardingItem(icon: "moon.stars.fill", title: String(localized: "Sleep tracking"),
+            detail: String(localized: "Stages & trends"), tint: PulseColors.sleep),
+        OnboardingItem(icon: "figure.run", title: String(localized: "Workouts"),
+            detail: String(localized: "Live activity tracking"), tint: PulseColors.steps),
     ]
 
     private let columns = [
@@ -175,7 +181,7 @@ struct OnboardingWelcomeView: View {
         GridItem(.flexible(), spacing: 10),
     ]
 
-    private let headerSubtitle = "Your health, on your terms — no subscription, no cloud."
+    private let headerSubtitle = String(localized: "Your health, on your terms — no subscription, no cloud.")
 
     var body: some View {
         Group {
@@ -198,7 +204,7 @@ struct OnboardingWelcomeView: View {
 
                 Spacer().frame(height: (14 * s).rounded())
 
-                FittedOnboardingHeader(title: "Set up PulseLoop", subtitle: headerSubtitle, s: s)
+                FittedOnboardingHeader(title: String(localized: "Set up PulseLoop"), subtitle: headerSubtitle, s: s)
 
                 Spacer().frame(height: (16 * s).rounded())
 
@@ -216,7 +222,7 @@ struct OnboardingWelcomeView: View {
         ScrollView {
             VStack(spacing: 18) {
                 logo(size: 92)
-                CompactOnboardingHeader(title: "Set up PulseLoop", subtitle: headerSubtitle)
+                CompactOnboardingHeader(title: String(localized: "Set up PulseLoop"), subtitle: headerSubtitle)
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(features) { feature in
                         VStack(spacing: 8) {
@@ -288,7 +294,7 @@ struct OnboardingWelcomeView: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            PrimaryButton(title: "Get started", systemImage: "arrow.right", action: getStarted)
+            PrimaryButton(title: String(localized: "Get started"), systemImage: "arrow.right", action: getStarted)
             Button("Explore without ring", action: exploreWithoutRing)
                 .font(PulseFont.subheadline.weight(.semibold))
                 .foregroundStyle(PulseColors.textSecondary)
@@ -310,8 +316,8 @@ struct OnboardingProfileView: View {
         ScrollView {
             VStack(spacing: 18) {
                 CompactOnboardingHeader(
-                    title: "Profile",
-                    subtitle: "Used to tune calories, activity goals, and summaries."
+                    title: String(localized: "Profile"),
+                    subtitle: String(localized: "Used to tune calories, activity goals, and summaries.")
                 )
                 ProfileEditorView(draft: $draft)
             }
@@ -324,7 +330,7 @@ struct OnboardingProfileView: View {
         .onAppear(perform: loadIfNeeded)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingActionFooter {
-                PrimaryButton(title: "Continue", systemImage: "arrow.right", action: saveAndContinue)
+                PrimaryButton(title: String(localized: "Continue"), systemImage: "arrow.right", action: saveAndContinue)
             }
         }
     }
@@ -367,8 +373,8 @@ struct OnboardingGoalsView: View {
         ScrollView {
             VStack(spacing: 18) {
                 CompactOnboardingHeader(
-                    title: "Daily goals",
-                    subtitle: "Start with recommended targets. You can change these anytime."
+                    title: String(localized: "Daily goals"),
+                    subtitle: String(localized: "Start with recommended targets. You can change these anytime.")
                 )
                 GoalEditorView(draft: $draft, units: units, includeWeeklyWorkouts: false)
             }
@@ -380,7 +386,7 @@ struct OnboardingGoalsView: View {
         .onAppear(perform: loadIfNeeded)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingActionFooter {
-                PrimaryButton(title: "Save goals", systemImage: "checkmark", action: saveAndContinue)
+                PrimaryButton(title: String(localized: "Save goals"), systemImage: "checkmark", action: saveAndContinue)
             }
         }
     }
@@ -418,16 +424,16 @@ struct OnboardingBaselineView: View {
     // icon / title / one-line description / node tint. "1" renders as a numbered chip.
     private let milestones = [
         OnboardingItem(
-            icon: "1", title: "Today",
-            detail: "Activity and live vitals, right away", tint: PulseColors.info
+            icon: "1", title: String(localized: "Today"),
+            detail: String(localized: "Activity and live vitals, right away"), tint: PulseColors.info
         ),
         OnboardingItem(
-            icon: "moon.fill", title: "First sync",
-            detail: "Sleep stages and nightly trends", tint: PulseColors.sleep
+            icon: "moon.fill", title: String(localized: "First sync"),
+            detail: String(localized: "Sleep stages and nightly trends"), tint: PulseColors.sleep
         ),
         OnboardingItem(
-            icon: "chart.line.uptrend.xyaxis", title: "Days 3–7",
-            detail: "Your personalized baseline unlocks", tint: PulseColors.success
+            icon: "chart.line.uptrend.xyaxis", title: String(localized: "Days 3–7"),
+            detail: String(localized: "Your personalized baseline unlocks"), tint: PulseColors.success
         ),
     ]
 
@@ -441,7 +447,7 @@ struct OnboardingBaselineView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingActionFooter {
-                PrimaryButton(title: "Start using PulseLoop", systemImage: "arrow.right", action: finish)
+                PrimaryButton(title: String(localized: "Start using PulseLoop"), systemImage: "arrow.right", action: finish)
             }
         }
         .onAppear {

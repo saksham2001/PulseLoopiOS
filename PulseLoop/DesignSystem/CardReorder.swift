@@ -451,8 +451,8 @@ extension MetricKey {
     /// `MetricKind.title` for shared metrics; covers the Today-only tiles (steps, sleep) directly.
     var reorderDisplayName: String {
         switch self {
-        case .steps: return "Activity"
-        case .sleep: return "Sleep"
+        case .steps: return String(localized: "Activity")
+        case .sleep: return String(localized: "Sleep")
         case .heartRate: return MetricKind.heartRate.title
         case .spo2: return MetricKind.spo2.title
         case .hrv: return MetricKind.hrv.title
@@ -461,12 +461,12 @@ extension MetricKey {
         case .fatigue: return MetricKind.fatigue.title
         case .bloodSugar: return MetricKind.glucose.title
         case .bloodPressureSystolic: return MetricKind.bloodPressure.title
-        case .bloodPressureDiastolic: return "Blood pressure (diastolic)"
-        case .calories: return "Calories"
-        case .distance: return "Distance"
-        case .activeMinutes: return "Active minutes"
-        case .battery: return "Battery"
-        case .nutrition: return "Nutrition"
+        case .bloodPressureDiastolic: return String(localized: "Blood pressure (diastolic)")
+        case .calories: return String(localized: "Calories")
+        case .distance: return String(localized: "Distance")
+        case .activeMinutes: return String(localized: "Active minutes")
+        case .battery: return String(localized: "Battery")
+        case .nutrition: return String(localized: "Nutrition")
         }
     }
 

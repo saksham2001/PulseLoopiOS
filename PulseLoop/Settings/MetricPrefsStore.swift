@@ -12,17 +12,17 @@ enum GraphResolution: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .full: return "Full"
-        case .smooth: return "Smooth"
-        case .coarse: return "Coarse"
+        case .full: return String(localized: "Full")
+        case .smooth: return String(localized: "Smooth")
+        case .coarse: return String(localized: "Coarse")
         }
     }
 
     var blurb: String {
         switch self {
-        case .full: return "Every sample, no averaging"
-        case .smooth: return "Lightly averaged for a cleaner line"
-        case .coarse: return "Heavily averaged for the smoothest trend"
+        case .full: return String(localized: "Every sample, no averaging")
+        case .smooth: return String(localized: "Lightly averaged for a cleaner line")
+        case .coarse: return String(localized: "Heavily averaged for the smoothest trend")
         }
     }
 

@@ -90,25 +90,31 @@ final class SleepHypnogramMathTests: XCTestCase {
         // 50 → 96 min after 2:15 AM: 3:05 – 3:51, both AM, so only the end carries the meridiem.
         let text = SleepHypnogramView.readoutText(stage: .deep, startMinute: 50, durationMinutes: 46,
                                                   startTs: nightStart, locale: posix)
-        XCTAssertEqual(text, "DEEP · 3:05 – 3:51 AM")
+        XCTAssertEqual(text, expectedLabel("DEEP · 3:05 – 3:51 AM", "深睡 · 3:05 – 3:51 AM"))
     }
 
     func testReadoutTextAbsoluteCrossesMeridiem() {
         // A block spanning 11:45 AM → 12:15 PM: both sides must carry their meridiem.
         let text = SleepHypnogramView.readoutText(stage: .light, startMinute: 570, durationMinutes: 30,
                                                   startTs: nightStart, locale: posix)
-        XCTAssertEqual(text, "LIGHT · 11:45 AM – 12:15 PM")
+        XCTAssertEqual(text, expectedLabel("LIGHT · 11:45 AM – 12:15 PM", "浅睡 · 11:45 AM – 12:15 PM"))
+    }
+
+    func testReadoutTextUses24HourTimeForBothAfternoonTimes() {
+        let text = SleepHypnogramView.readoutText(stage: .deep, startMinute: 650, durationMinutes: 46,
+                                                  startTs: nightStart, locale: Locale(identifier: "en_GB"))
+        XCTAssertEqual(text, expectedLabel("DEEP · 13:05 – 13:51", "深睡 · 13:05 – 13:51"))
     }
 
     func testReadoutTextRelativeWhenNoStartTimestamp() {
         // The Coach chart passes startTs == nil; times are offsets from sleep start.
         let text = SleepHypnogramView.readoutText(stage: .deep, startMinute: 58, durationMinutes: 46, startTs: nil)
-        XCTAssertEqual(text, "DEEP · 0:58 – 1:44")
+        XCTAssertEqual(text, expectedLabel("DEEP · 0:58 – 1:44", "深睡 · 0:58 – 1:44"))
     }
 
     func testReadoutTextRelativeZeroPadsMinutes() {
         let text = SleepHypnogramView.readoutText(stage: .rem, startMinute: 120, durationMinutes: 5, startTs: nil)
-        XCTAssertEqual(text, "REM · 2:00 – 2:05")
+        XCTAssertEqual(text, expectedLabel("REM · 2:00 – 2:05", "快速眼动 · 2:00 – 2:05"))
     }
 
     // MARK: Accessibility summary
@@ -119,15 +125,18 @@ final class SleepHypnogramMathTests: XCTestCase {
             (stage: .light, minutes: 70), (stage: .rem, minutes: 22),
             (stage: .deep, minutes: 29),
         ])
-        XCTAssertEqual(summary, "Deep 1 hour 15 minutes, Light 2 hours 8 minutes, REM 22 minutes")
+        XCTAssertEqual(summary, expectedLabel(
+            "Deep 1 hour 15 minutes, Light 2 hours 8 minutes, REM 22 minutes",
+            "深睡 1 小时 15 分钟、浅睡 2 小时 8 分钟、快速眼动 22 分钟"
+        ))
     }
 
     func testAccessibilitySummarySingularUnits() {
         let summary = SleepHypnogramView.accessibilitySummary(stages: [(stage: .deep, minutes: 61)])
-        XCTAssertEqual(summary, "Deep 1 hour 1 minute")
+        XCTAssertEqual(summary, expectedLabel("Deep 1 hour 1 minute", "深睡 1 小时 1 分钟"))
     }
 
     func testAccessibilitySummaryEmpty() {
-        XCTAssertEqual(SleepHypnogramView.accessibilitySummary(stages: []), "No stage data")
+        XCTAssertEqual(SleepHypnogramView.accessibilitySummary(stages: []), expectedLabel("No stage data", "暂无分期数据"))
     }
 }

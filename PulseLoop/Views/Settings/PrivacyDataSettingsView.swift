@@ -39,29 +39,35 @@ struct PrivacyDataSettingsView: View {
 
         var title: String {
             switch self {
-            case .unpairRing:     return "Unpair ring?"
-            case .resetAppData:   return "Reset app data?"
-            case .unpairAndReset: return "Unpair ring & reset app data?"
+            case .unpairRing:     return String(localized: "Unpair ring?")
+            case .resetAppData:   return String(localized: "Reset app data?")
+            case .unpairAndReset: return String(localized: "Unpair ring & reset app data?")
             }
         }
 
         var message: String {
             switch self {
             case .unpairRing:
-                return "Unpair your ring? The ring will forget this phone; your data stays."
+                return String(localized: "Unpair your ring? The ring will forget this phone; your data stays.")
             case .resetAppData:
-                return "This permanently erases all your data — metrics, sleep, activity, coach history, settings, and saved API keys — and can't be undone."
+                return String(localized: """
+                    This permanently erases all your data — metrics, sleep, activity, \
+                    coach history, settings, and saved API keys — and can't be undone.
+                    """)
             case .unpairAndReset:
-                return "This unpairs your ring, then permanently erases all your data — metrics, sleep, activity, coach history, settings, and saved API keys — and can't be undone."
+                return String(localized: """
+                    This unpairs your ring, then permanently erases all your data — metrics, sleep, \
+                    activity, coach history, settings, and saved API keys — and can't be undone.
+                    """)
             }
         }
 
         /// Destructive-button label inside the confirmation dialog.
         var confirmLabel: String {
             switch self {
-            case .unpairRing:     return "Unpair ring"
-            case .resetAppData:   return "Reset app data"
-            case .unpairAndReset: return "Unpair & reset"
+            case .unpairRing:     return String(localized: "Unpair ring")
+            case .resetAppData:   return String(localized: "Reset app data")
+            case .unpairAndReset: return String(localized: "Unpair & reset")
             }
         }
     }
@@ -70,26 +76,26 @@ struct PrivacyDataSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 SettingsGroup(
-                    header: "Backup",
-                    footer: "Export everything — metrics, sleep, workouts, coach history, settings — to a JSON file "
-                        + "you can save, AirDrop, or analyze. Importing a backup replaces all data in the app. "
-                        + "API keys are never included."
+                    header: String(localized: "Backup"),
+                    footer: String(localized: "Export everything — metrics, sleep, workouts, coach history, settings — to a JSON file ")
+                        + String(localized: "you can save, AirDrop, or analyze. Importing a backup replaces all data in the app. ")
+                        + String(localized: "API keys are never included.")
                 ) {
-                    actionRow("Export all data", systemImage: "square.and.arrow.up.on.square") {
+                    actionRow(String(localized: "Export all data"), systemImage: "square.and.arrow.up.on.square") {
                         exportAllData()
                     }
-                    actionRow("Import data…", systemImage: "square.and.arrow.down") {
+                    actionRow(String(localized: "Import data…"), systemImage: "square.and.arrow.down") {
                         showImporter = true
                     }
                 }
 
                 SettingsGroup(
-                    header: "Diagnostics",
-                    footer: "A local snapshot for troubleshooting — nothing leaves the device unless you share it. "
-                        + "Bluetooth capture stores the raw packets exchanged with your ring (which encode your "
-                        + "health readings) and includes them in exports; leave it off unless support asked for it."
+                    header: String(localized: "Diagnostics"),
+                    footer: String(localized: "A local snapshot for troubleshooting — nothing leaves the device unless you share it. ")
+                        + String(localized: "Bluetooth capture stores the raw packets exchanged with your ring (which encode your ")
+                        + String(localized: "health readings) and includes them in exports; leave it off unless support asked for it.")
                 ) {
-                    actionRow("Export diagnostics", systemImage: "square.and.arrow.up") {
+                    actionRow(String(localized: "Export diagnostics"), systemImage: "square.and.arrow.up") {
                         diagnosticsURL = DiagnosticsExporter.exportFile(context: modelContext)
                     }
                     HStack(spacing: 12) {
@@ -112,32 +118,35 @@ struct PrivacyDataSettingsView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 50)
-                    actionRow("Clear captured packets", systemImage: "trash") {
+                    actionRow(String(localized: "Clear captured packets"), systemImage: "trash") {
                         DebugRepository.pruneRawPackets(maxRows: 0, context: modelContext)
                         try? modelContext.save()
                     }
                 }
 
                 SettingsGroup(
-                    header: "App data",
-                    footer: "Unpair releases the ring for other apps and keeps your health data. Resetting erases everything on this device and returns the app to onboarding."
+                    header: String(localized: "App data"),
+                    footer: String(localized: """
+                        Unpair releases the ring for other apps and keeps your health data. Resetting \
+                        erases everything on this device and returns the app to onboarding.
+                        """)
                 ) {
-                    actionRow("Unpair ring", systemImage: "wave.3.right.circle", tint: PulseColors.danger) {
+                    actionRow(String(localized: "Unpair ring"), systemImage: "wave.3.right.circle", tint: PulseColors.danger) {
                         pendingReset = .unpairRing
                     }
-                    actionRow("Reset app data", systemImage: "trash", tint: PulseColors.danger) {
+                    actionRow(String(localized: "Reset app data"), systemImage: "trash", tint: PulseColors.danger) {
                         pendingReset = .resetAppData
                     }
-                    actionRow("Unpair ring & reset app data", systemImage: "trash.slash", tint: PulseColors.danger) {
+                    actionRow(String(localized: "Unpair ring & reset app data"), systemImage: "trash.slash", tint: PulseColors.danger) {
                         pendingReset = .unpairAndReset
                     }
                 }
 
                 SettingsGroup(
-                    header: "Demo data",
-                    footer: "Sample data for exploring the app without a ring."
+                    header: String(localized: "Demo data"),
+                    footer: String(localized: "Sample data for exploring the app without a ring.")
                 ) {
-                    actionRow("Clear demo data", systemImage: "trash") {
+                    actionRow(String(localized: "Clear demo data"), systemImage: "trash") {
                         SeedData.clearAll(modelContext)
                         let fresh = UserProfile()
                         fresh.onboardingCompleted = true
@@ -145,7 +154,7 @@ struct PrivacyDataSettingsView: View {
                         modelContext.insert(fresh)
                         try? modelContext.save()
                     }
-                    actionRow("Reseed demo data", systemImage: "arrow.clockwise") {
+                    actionRow(String(localized: "Reseed demo data"), systemImage: "arrow.clockwise") {
                         SeedData.clearAll(modelContext)
                         SeedData.seedDemo(modelContext, completeOnboarding: true)
                     }
@@ -154,7 +163,7 @@ struct PrivacyDataSettingsView: View {
             .padding()
         }
         .background(PulseColors.background)
-        .pageChrome("Privacy & Data")
+        .pageChrome(String(localized: "Privacy & Data"))
         // Blocking overlay while an export/import runs — the work yields regularly, so the
         // spinner stays animated; the screen is disabled underneath.
         .overlay {
@@ -263,7 +272,7 @@ struct PrivacyDataSettingsView: View {
     // MARK: - Backup actions
 
     private func exportAllData() {
-        workingLabel = "Exporting…"
+        workingLabel = String(localized: "Exporting…")
         Task {
             defer { workingLabel = nil }
             do {
@@ -276,7 +285,7 @@ struct PrivacyDataSettingsView: View {
 
     private func importData(from url: URL) {
         pendingImportURL = nil
-        workingLabel = "Importing…"
+        workingLabel = String(localized: "Importing…")
         Task {
             defer { workingLabel = nil }
             do {

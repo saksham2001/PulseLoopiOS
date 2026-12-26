@@ -597,14 +597,35 @@ final class HealthSyncService {
 
         var summary: String {
             var parts: [String] = []
-            if vitals > 0 { parts.append("\(vitals) vitals") }
-            if bloodPressure > 0 { parts.append("\(bloodPressure) BP reading\(bloodPressure == 1 ? "" : "s")") }
-            if sleepSegments > 0 { parts.append("\(sleepSegments) sleep segment\(sleepSegments == 1 ? "" : "s")") }
-            if dailyTotals > 0 { parts.append("\(dailyTotals) daily total\(dailyTotals == 1 ? "" : "s")") }
-            if workouts > 0 { parts.append("\(workouts) workout\(workouts == 1 ? "" : "s")") }
-            if meals > 0 { parts.append("\(meals) meal\(meals == 1 ? "" : "s")") }
-            guard !parts.isEmpty else { return "Nothing new to sync." }
-            return "Synced " + parts.joined(separator: ", ") + " to Apple Health."
+            if vitals > 0 { parts.append(String(localized: "\(vitals) vitals")) }
+            if bloodPressure > 0 {
+                parts.append(bloodPressure == 1
+                    ? String(localized: "1 BP reading")
+                    : String(localized: "\(bloodPressure) BP readings"))
+            }
+            if sleepSegments > 0 {
+                parts.append(sleepSegments == 1
+                    ? String(localized: "1 sleep segment")
+                    : String(localized: "\(sleepSegments) sleep segments"))
+            }
+            if dailyTotals > 0 {
+                parts.append(dailyTotals == 1
+                    ? String(localized: "1 daily total")
+                    : String(localized: "\(dailyTotals) daily totals"))
+            }
+            if workouts > 0 {
+                parts.append(workouts == 1
+                    ? String(localized: "1 workout")
+                    : String(localized: "\(workouts) workouts"))
+            }
+            if meals > 0 {
+                parts.append(meals == 1
+                    ? String(localized: "1 meal")
+                    : String(localized: "\(meals) meals"))
+            }
+            guard !parts.isEmpty else { return String(localized: "Nothing new to sync.") }
+            let items = parts.joined(separator: String(localized: ", ", comment: "Separator in a sync summary"))
+            return String(localized: "Synced \(items) to Apple Health.")
         }
     }
 }

@@ -30,16 +30,17 @@ struct MetricPrefsSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                SettingsGroup(header: "Visible tiles", footer: visibilityBlurb) {
+                SettingsGroup(header: String(localized: "Visible tiles"), footer: visibilityBlurb) {
                     ForEach(supported, id: \.metric) { item in
                         visibilityRow(item.metric, label: item.label, color: item.color)
                     }
                 }
 
                 SettingsGroup(
-                    header: "Chart detail",
-                    footer: "When the ring measures often, charts can look busy. Smoother levels average nearby points into a cleaner line — "
-                        + "this only changes the display on this page, not your stored data."
+                    header: String(localized: "Chart detail"),
+                    footer: String(localized:
+                        "When the ring measures often, charts can look busy. Smoother levels average nearby points into a cleaner line — ")
+                        + String(localized: "this only changes the display on this page, not your stored data.")
                 ) {
                     resolutionCard
                 }
@@ -90,18 +91,21 @@ struct VitalsSettingsView: View {
     var body: some View {
         MetricPrefsSettingsView(
             scope: .vitals,
-            navTitle: "Vitals",
-            visibilityBlurb: "Hidden vitals are removed from the Vitals screen. This doesn't stop the ring from collecting them — your data stays intact.",
+            navTitle: String(localized: "Vitals"),
+            visibilityBlurb: String(localized: """
+                Hidden vitals are removed from the Vitals screen. This doesn't \
+                stop the ring from collecting them — your data stays intact.
+                """),
             toggleable: [
-                (.heartRate, "Heart rate", PulseColors.heartRate),
-                (.spo2, "Blood oxygen", PulseColors.spo2),
-                (.calories, "Calories", PulseColors.calories),
-                (.stress, "Stress", PulseColors.stress),
+                (.heartRate, String(localized: "Heart rate"), PulseColors.heartRate),
+                (.spo2, String(localized: "Blood oxygen"), PulseColors.spo2),
+                (.calories, String(localized: "Calories"), PulseColors.calories),
+                (.stress, String(localized: "Stress"), PulseColors.stress),
                 (.hrv, "HRV", PulseColors.hrv),
-                (.temperature, "Skin temperature", PulseColors.temperature),
-                (.bloodPressureSystolic, "Blood pressure", PulseColors.bloodPressure),
-                (.bloodSugar, "Blood sugar", PulseColors.bloodSugar),
-                (.fatigue, "Fatigue", PulseColors.fatigue),
+                (.temperature, String(localized: "Skin temperature"), PulseColors.temperature),
+                (.bloodPressureSystolic, String(localized: "Blood pressure"), PulseColors.bloodPressure),
+                (.bloodSugar, String(localized: "Blood sugar"), PulseColors.bloodSugar),
+                (.fatigue, String(localized: "Fatigue"), PulseColors.fatigue),
             ]
         )
     }
@@ -114,20 +118,23 @@ struct TodaySettingsView: View {
     var body: some View {
         MetricPrefsSettingsView(
             scope: .today,
-            navTitle: "Today",
-            visibilityBlurb: "Choose which tiles appear on the Today screen. This only changes the Today layout — your data and the Vitals screen are unaffected.",
+            navTitle: String(localized: "Today"),
+            visibilityBlurb: String(localized: """
+                Choose which tiles appear on the Today screen. This only changes \
+                the Today layout — your data and the Vitals screen are unaffected.
+                """),
             toggleable: [
-                (.steps, "Activity", PulseColors.steps),
-                (.nutrition, "Nutrition", PulseColors.calories),
-                (.sleep, "Sleep", PulseColors.sleep),
-                (.heartRate, "Heart rate", PulseColors.heartRate),
-                (.spo2, "Blood oxygen", PulseColors.spo2),
+                (.steps, String(localized: "Activity"), PulseColors.steps),
+                (.nutrition, String(localized: "Nutrition"), PulseColors.calories),
+                (.sleep, String(localized: "Sleep"), PulseColors.sleep),
+                (.heartRate, String(localized: "Heart rate"), PulseColors.heartRate),
+                (.spo2, String(localized: "Blood oxygen"), PulseColors.spo2),
                 (.hrv, "HRV", PulseColors.hrv),
-                (.temperature, "Skin temperature", PulseColors.temperature),
-                (.stress, "Stress", PulseColors.stress),
-                (.fatigue, "Fatigue", PulseColors.fatigue),
-                (.bloodPressureSystolic, "Blood pressure", PulseColors.bloodPressure),
-                (.bloodSugar, "Blood sugar", PulseColors.bloodSugar),
+                (.temperature, String(localized: "Skin temperature"), PulseColors.temperature),
+                (.stress, String(localized: "Stress"), PulseColors.stress),
+                (.fatigue, String(localized: "Fatigue"), PulseColors.fatigue),
+                (.bloodPressureSystolic, String(localized: "Blood pressure"), PulseColors.bloodPressure),
+                (.bloodSugar, String(localized: "Blood sugar"), PulseColors.bloodSugar),
             ]
         )
     }

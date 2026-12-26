@@ -4,11 +4,11 @@ import UIKit
 import PhotosUI
 
 private let coldStartPrompts = [
-    "How am I doing today?",
-    "Explain my heart rate trend",
-    "Summarize my week",
-    "Should I work out?",
-    "What data is missing?"
+    String(localized: "How am I doing today?"),
+    String(localized: "Explain my heart rate trend"),
+    String(localized: "Summarize my week"),
+    String(localized: "Should I work out?"),
+    String(localized: "What data is missing?")
 ]
 
 struct CoachView: View {
@@ -388,6 +388,14 @@ struct CoachView: View {
 
 /// Conversation history sheet — pick a past conversation to resume, swipe to delete, or clear all.
 struct CoachHistorySheet: View {
+    private func displayTitle(_ title: String) -> String {
+        switch title {
+        case "New chat": String(localized: "New chat")
+        case "Today check-in": String(localized: "Today check-in")
+        default: title
+        }
+    }
+
     let rows: [CoachHistoryRow]
     let activeId: UUID?
     let onSelect: (UUID) -> Void
@@ -417,7 +425,7 @@ struct CoachHistorySheet: View {
                             Button { onSelect(row.id); dismiss() } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(row.title)
+                                        Text(displayTitle(row.title))
                                             .font(PulseFont.callout)
                                             .foregroundStyle(PulseColors.textPrimary)
                                             .lineLimit(2)
@@ -709,7 +717,7 @@ struct CoachTraceStrip: View {
     private var currentLabel: String {
         events.last(where: { $0.status == .thinking || $0.status == .writingAnswer })?.label
             ?? events.last(where: { $0.status == .runningTool })?.label
-            ?? "Thinking…"
+            ?? String(localized: "Thinking…")
     }
 
     var body: some View {

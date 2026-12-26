@@ -73,17 +73,17 @@ struct ActivityTileView: View {
     /// The three values with labels, top-to-bottom in ring order (outer→inner).
     /// Missing metrics are skipped rather than shown as dashes.
     private var values: [(label: String, text: String, color: Color)] {
-        let distUnit = units == .imperial ? "MI" : "KM"
+        let distUnit = units == .imperial ? String(localized: "MI") : String(localized: "KM")
         let rows: [(String, String?, Color)] = [
-            ("STEPS", summary.steps.map { $0.formatted() }, PulseColors.steps),
+            (String(localized: "STEPS"), summary.steps.map { $0.formatted() }, PulseColors.steps),
             (distUnit, summary.distanceMeters.map { UnitsFormatter.distance(meters: $0, units: units).value }, PulseColors.distance),
-            ("CAL", effectiveCalories.map { Int($0).formatted() }, PulseColors.calories),
+            (String(localized: "CAL"), effectiveCalories.map { Int($0).formatted() }, PulseColors.calories),
         ]
         return rows.compactMap { label, text, color in text.map { (label, $0, color) } }
     }
 
     var body: some View {
-        TodayTile(label: "Activity", color: PulseColors.steps, onTap: onTap) {
+        TodayTile(label: String(localized: "Activity"), color: PulseColors.steps, onTap: onTap) {
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 ActivityRingsView(rings: [
@@ -136,8 +136,8 @@ struct NutritionTileView: View {
     }
 
     private var headlineLabel: String {
-        guard let remaining else { return "KCAL" }
-        return remaining >= 0 ? "LEFT" : "OVER"
+        guard let remaining else { return String(localized: "KCAL") }
+        return remaining >= 0 ? String(localized: "LEFT") : String(localized: "OVER")
     }
 
     private var fuelSegments: [SleepStageSegment] {
@@ -149,7 +149,7 @@ struct NutritionTileView: View {
     }
 
     var body: some View {
-        TodayTile(label: "Nutrition", color: PulseColors.calories, onTap: onTap) {
+        TodayTile(label: String(localized: "Nutrition"), color: PulseColors.calories, onTap: onTap) {
             if totals.entryCount > 0 {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -218,7 +218,7 @@ struct SleepTileView: View {
     var onTap: () -> Void
 
     var body: some View {
-        TodayTile(label: "Sleep", color: PulseColors.sleep, onTap: onTap) {
+        TodayTile(label: String(localized: "Sleep"), color: PulseColors.sleep, onTap: onTap) {
             if let sleep {
                 let stages = SleepStageDistribution(sleep)
                 let score = SleepScore.calculate(sleep).score
@@ -266,10 +266,10 @@ struct SleepStageDistribution {
     init(_ sleep: SleepSummary) {
         let remMinutes = sleep.blocks.filter { $0.stage == .rem }.reduce(0) { $0 + $1.durationMinutes }
         let raw: [(Double, Color, String)] = [
-            (Double(max(0, sleep.deepMinutes)), SleepStageColors.deep, "DEEP"),
-            (Double(max(0, sleep.lightMinutes)), SleepStageColors.light, "LIGHT"),
-            (Double(max(0, remMinutes)), SleepStageColors.rem, "REM"),
-            (Double(max(0, sleep.awakeMinutes)), SleepStageColors.awake, "AWK"),
+            (Double(max(0, sleep.deepMinutes)), SleepStageColors.deep, String(localized: "DEEP")),
+            (Double(max(0, sleep.lightMinutes)), SleepStageColors.light, String(localized: "LIGHT")),
+            (Double(max(0, remMinutes)), SleepStageColors.rem, String(localized: "REM")),
+            (Double(max(0, sleep.awakeMinutes)), SleepStageColors.awake, String(localized: "AWK")),
         ]
         segments = raw.filter { $0.0 > 0 }.map { SleepStageSegment(minutes: $0.0, color: $0.1, label: $0.2) }
     }
@@ -380,9 +380,9 @@ struct TodayBloodPressureTile: View {
                 VitalEmptyState(metric: .bloodPressure, compact: true)
             } else {
                 HStack(spacing: 6) {
-                    ringColumn(title: "SYS", value: systolic!, domain: 80...190, zones: systolicZones,
+                    ringColumn(title: String(localized: "SYS"), value: systolic!, domain: 80...190, zones: systolicZones,
                                fallback: PulseColors.bloodPressure)
-                    ringColumn(title: "DIA", value: diastolic!, domain: 50...130, zones: diastolicZones,
+                    ringColumn(title: String(localized: "DIA"), value: diastolic!, domain: 50...130, zones: diastolicZones,
                                fallback: PulseColors.bloodPressure.opacity(0.7))
                 }
                 .frame(maxWidth: .infinity)

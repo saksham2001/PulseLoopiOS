@@ -71,7 +71,7 @@ struct NutritionView: View {
 
                 CalorieBudgetGauge(totals: totals, goal: goals?.intakeCalories, burned: burned)
 
-                DetailCard(title: "Macros", color: PulseColors.calories) {
+                DetailCard(title: String(localized: "Macros"), color: PulseColors.calories) {
                     VStack(spacing: 14) {
                         MacroProgressRow(kind: .protein, consumed: totals.proteinG, goal: goals?.intakeProteinG)
                         MacroProgressRow(kind: .carbs, consumed: totals.carbsG, goal: goals?.intakeCarbsG)
@@ -86,7 +86,7 @@ struct NutritionView: View {
             .padding(.bottom, 96)
         }
         .background(PulseColors.background)
-        .pageChrome("Nutrition") {
+        .pageChrome(String(localized: "Nutrition")) {
             Button { path.append(AppRoute.settingsNutrition) } label: {
                 Image(systemName: "gearshape")
                     .font(PulseFont.bodyEmphasis)
@@ -114,12 +114,12 @@ struct NutritionView: View {
     private var logActions: some View {
         HStack(spacing: 10) {
             if photoAnalysisAvailable {
-                logPill("camera", "Photo") { analysisSheet = AnalysisRequest(startWithCamera: true) }
+                logPill("camera", String(localized: "Photo")) { analysisSheet = AnalysisRequest(startWithCamera: true) }
             }
             if describeAnalysisAvailable {
-                logPill("sparkles", "Describe") { analysisSheet = AnalysisRequest(startWithCamera: false) }
+                logPill("sparkles", String(localized: "Describe")) { analysisSheet = AnalysisRequest(startWithCamera: false) }
             }
-            logPill("magnifyingglass", "Search") { logSheet = LogSheetRequest(mealType: MealType.inferred()) }
+            logPill("magnifyingglass", String(localized: "Search")) { logSheet = LogSheetRequest(mealType: MealType.inferred()) }
         }
         .pulseGlassContainer(spacing: 10)
     }
@@ -151,8 +151,8 @@ struct NutritionView: View {
     }()
 
     private var dayTitle: String {
-        if isToday { return "Today" }
-        if Calendar.current.isDateInYesterday(selectedDay) { return "Yesterday" }
+        if isToday { return String(localized: "Today") }
+        if Calendar.current.isDateInYesterday(selectedDay) { return String(localized: "Yesterday") }
         return Self.dayFormatter.string(from: selectedDay)
     }
 

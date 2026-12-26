@@ -11,17 +11,17 @@ enum GpsAccuracy: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .best: return "Best"
-        case .balanced: return "Balanced"
-        case .economic: return "Economic"
+        case .best: return String(localized: "Best")
+        case .balanced: return String(localized: "Balanced")
+        case .economic: return String(localized: "Economic")
         }
     }
 
     var blurb: String {
         switch self {
-        case .best: return "Most precise route, highest battery use"
-        case .balanced: return "Good accuracy, less battery"
-        case .economic: return "Coarse route, lowest battery"
+        case .best: return String(localized: "Most precise route, highest battery use")
+        case .balanced: return String(localized: "Good accuracy, less battery")
+        case .economic: return String(localized: "Coarse route, lowest battery")
         }
     }
 

@@ -30,14 +30,14 @@ struct LogPastActivityView: View {
             VStack(alignment: .leading, spacing: 20) {
                 LogPastActivityHeader()
 
-                FormSectionLabel("Activity type")
+                FormSectionLabel(String(localized: "Activity type"))
                 ActivityTypeGrid(selectedType: selectedType) { type in
                     selectedType = type
                     saveError = nil
                 }
                 .equatable()
 
-                FormSectionLabel("When")
+                FormSectionLabel(String(localized: "When"))
                 PastActivityTimeCard(
                     startedAt: $startedAt,
                     endedAt: endedAt,
@@ -46,7 +46,7 @@ struct LogPastActivityView: View {
                 )
                 .onChange(of: startedAt) { _, _ in saveError = nil }
 
-                FormSectionLabel("Duration")
+                FormSectionLabel(String(localized: "Duration"))
                 PastActivityDurationCard(minutes: durationMinutes) { newValue in
                     durationMinutes = newValue
                     saveError = nil
@@ -56,7 +56,7 @@ struct LogPastActivityView: View {
                 FormMessages(isValid: isValid, saveError: saveError)
                     .equatable()
 
-                PrimaryButton(title: "Log Activity", systemImage: "checkmark") {
+                PrimaryButton(title: String(localized: "Log Activity"), systemImage: "checkmark") {
                     save()
                 }
                 .disabled(!isValid)
@@ -66,7 +66,7 @@ struct LogPastActivityView: View {
             .padding(.bottom, 40)
         }
         .background(PulseColors.background.ignoresSafeArea())
-        .pageChrome("Log Past Activity")
+        .pageChrome(String(localized: "Log Past Activity"))
     }
 
     private func save() {
@@ -160,7 +160,7 @@ private struct ActivityTypeButton: View, Equatable {
                     .foregroundStyle(isSelected ? .white : PulseColors.textSecondary)
                     .frame(width: 38, height: 38)
                     .background(isSelected ? Color.white.opacity(0.22) : PulseColors.cardSoft, in: Circle())
-                Text(kind.label)
+                Text(kind.localizedLabel)
                     .font(PulseFont.callout.weight(.semibold))
                     .foregroundStyle(isSelected ? .white : PulseColors.textPrimary)
                 Spacer(minLength: 0)
@@ -184,7 +184,7 @@ private struct ActivityTypeButton: View, Equatable {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(kind.label)
+        .accessibilityLabel(kind.localizedLabel)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -197,7 +197,7 @@ private struct PastActivityTimeCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            row(title: "Started", systemImage: "calendar") {
+            row(title: String(localized: "Started"), systemImage: "calendar") {
                 DatePicker(
                     "Started",
                     selection: $startedAt,
@@ -208,7 +208,7 @@ private struct PastActivityTimeCard: View {
                 .tint(PulseColors.accent)
             }
             Divider().overlay(PulseColors.borderSubtle).padding(.leading, 52)
-            row(title: "Ends", systemImage: "clock") {
+            row(title: String(localized: "Ends"), systemImage: "clock") {
                 Text(endedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(PulseFont.subheadline)
                     .foregroundStyle(isValid ? PulseColors.textSecondary : PulseColors.warning)

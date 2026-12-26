@@ -3,6 +3,11 @@ import SwiftData
 import XCTest
 @testable import PulseLoop
 
+/// Check the actual wording for each supported language independently of the string table.
+func expectedLabel(_ english: String, _ simplifiedChinese: String) -> String {
+    Bundle.main.preferredLocalizations.first == "zh-Hans" ? simplifiedChinese : english
+}
+
 /// Shared helpers for the in-memory SwiftData test suite.
 @MainActor
 enum TestSupport {

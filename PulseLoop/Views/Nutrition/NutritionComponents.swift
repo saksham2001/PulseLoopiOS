@@ -11,9 +11,9 @@ enum MacroKind: CaseIterable {
 
     var name: String {
         switch self {
-        case .protein: return "Protein"
-        case .carbs: return "Carbs"
-        case .fat: return "Fat"
+        case .protein: return String(localized: "Protein")
+        case .carbs: return String(localized: "Carbs")
+        case .fat: return String(localized: "Fat")
         }
     }
 
@@ -163,7 +163,7 @@ struct CalorieBudgetGauge: View {
         // the whole story (Oura/Whoop idiom). Only the goal-less state gets one hint line.
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                stat("EATEN", NutritionFormat.kcal(totals.calories), PulseColors.calories)
+                stat(String(localized: "EATEN"), NutritionFormat.kcal(totals.calories), PulseColors.calories)
                 Spacer(minLength: 8)
                 ProgressRingView(
                     value: totals.calories,
@@ -195,7 +195,7 @@ struct CalorieBudgetGauge: View {
                     }
                 }
                 Spacer(minLength: 8)
-                stat("BURNED", burned.map { NutritionFormat.kcal($0) } ?? "—", PulseColors.textMuted)
+                stat(String(localized: "BURNED"), burned.map { NutritionFormat.kcal($0) } ?? "—", PulseColors.textMuted)
             }
             if goal == nil {
                 Text("No calorie goal set — add one in Nutrition settings")
@@ -237,11 +237,11 @@ struct ProvenanceBadge: View {
     }
 
     private var label: String {
-        if userEdited { return "Edited" }
+        if userEdited { return String(localized: "Edited") }
         switch source {
-        case .offBarcode, .offSearch: return "Verified"
-        case .llmEstimate: return "AI estimate"
-        case .manual: return "Manual"
+        case .offBarcode, .offSearch: return String(localized: "Verified")
+        case .llmEstimate: return String(localized: "AI estimate")
+        case .manual: return String(localized: "Manual")
         }
     }
 

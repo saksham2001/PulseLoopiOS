@@ -71,13 +71,13 @@ struct PulseLoopDualMetricWidget: Widget {
 
 // MARK: - Previews (render against the bundled sample snapshot)
 
-#Preview("Activity", as: .systemMedium) {
+#Preview(String(localized: "Activity"), as: .systemMedium) {
     PulseLoopActivityWidget()
 } timeline: {
     SnapshotEntry(date: .now, snapshot: WidgetSnapshotLoader.sample)
 }
 
-#Preview("Single metric", as: .systemSmall) {
+#Preview(String(localized: "Single metric"), as: .systemSmall) {
     PulseLoopMetricWidget()
 } timeline: {
     SnapshotEntry(date: .now, snapshot: WidgetSnapshotLoader.sample, single: .activity)
@@ -86,7 +86,7 @@ struct PulseLoopDualMetricWidget: Widget {
     SnapshotEntry(date: .now, snapshot: WidgetSnapshotLoader.sample, single: .sleep)
 }
 
-#Preview("Dual metric", as: .systemMedium) {
+#Preview(String(localized: "Dual metric"), as: .systemMedium) {
     PulseLoopDualMetricWidget()
 } timeline: {
     SnapshotEntry(date: .now, snapshot: WidgetSnapshotLoader.sample, left: .activity, right: .heartRate)

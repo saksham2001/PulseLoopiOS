@@ -93,7 +93,7 @@ struct StaleSessionRecoveryCard: View {
                 ForEach(sessions) { session in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ActivityMeta.label(session.type))
+                            Text(ActivityMeta.meta(session.type).localizedLabel)
                                 .font(.subheadline.weight(.medium))
                             Text(session.startedAt, style: .relative)
                                 .font(.caption2)
@@ -132,7 +132,7 @@ struct WorkoutRow: View {
                     .font(.title2)
                     .foregroundStyle(PulseColors.steps)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(ActivityMeta.label(session.type))
+                    Text(ActivityMeta.meta(session.type).localizedLabel)
                         .font(.headline)
                     Text(session.startedAt, style: .date)
                         .font(.caption)
@@ -140,7 +140,7 @@ struct WorkoutRow: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
-                    Text(session.status.rawValue.capitalized)
+                    Text(LocalizedStringKey(session.status.rawValue.capitalized))
                         .font(.caption)
                         .foregroundStyle(PulseColors.textSecondary)
                     if let distance = session.distanceMeters {
@@ -177,12 +177,12 @@ struct ActivityDetailView: View {
                     WorkoutMetricsSections(session: session)
 
                     if let notes = session.notes, !notes.isEmpty {
-                        StatusCopy(title: "Notes", body: notes)
+                        StatusCopy(title: String(localized: "Notes"), body: notes)
                     }
                     if let effort = session.perceivedEffort, !effort.isEmpty {
                         HStack {
                             Text("Effort").foregroundStyle(PulseColors.textMuted)
-                            Text(effort.replacingOccurrences(of: "_", with: " ").capitalized)
+                            Text(LocalizedStringKey(effort.replacingOccurrences(of: "_", with: " ").capitalized))
                                 .foregroundStyle(PulseColors.textPrimary)
                             Spacer()
                         }
@@ -238,13 +238,14 @@ struct ActivityDetailView: View {
             }
             .sheet(isPresented: $confirmingDelete) {
                 WorkoutEndSheet(
-                    title: "Delete this workout?",
-                    message: "This permanently removes the workout and its recorded heart-rate, GPS, and sensor data. This can't be undone.",
+                    title: String(localized: "Delete this workout?"),
+                    message: String(localized:
+                        "This permanently removes the workout and its recorded heart-rate, GPS, and sensor data. This can't be undone."),
                     stats: deleteSheetStats(session),
-                    confirmTitle: "Delete workout",
+                    confirmTitle: String(localized: "Delete workout"),
                     confirmIcon: "trash",
                     destructive: true,
-                    cancelTitle: "Keep workout"
+                    cancelTitle: String(localized: "Keep workout")
                 ) {
                     ActivityRecorderService.delete(session, context: modelContext)
                     dismiss()
@@ -272,14 +273,14 @@ struct ActivityDetailView: View {
     private func deleteSheetStats(_ session: ActivitySession) -> [(label: String, value: String)] {
         let duration = session.endedAt.map { Int($0.timeIntervalSince(session.startedAt) - session.totalPauseSeconds) } ?? 0
         var stats: [(label: String, value: String)] = [
-            (label: "Duration", value: ActivityMeta.duration(duration))
+            (label: String(localized: "Duration"), value: ActivityMeta.duration(duration))
         ]
         if let meters = session.distanceMeters, meters > 0 {
             let d = UnitsFormatter.distance(meters: meters, units: units)
-            stats.append((label: "Distance", value: "\(d.value) \(d.unit)"))
+            stats.append((label: String(localized: "Distance"), value: "\(d.value) \(d.unit)"))
         }
         if let avg = session.avgHeartRate {
-            stats.append((label: "Avg HR", value: "\(Int(avg)) bpm"))
+            stats.append((label: String(localized: "Avg HR"), value: "\(Int(avg)) bpm"))
         }
         return stats
     }
@@ -304,11 +305,11 @@ private struct EditWorkoutSheet: View {
     }
 
     private var validationMessage: String? {
-        if endedAt > Date() { return "End time can't be in the future." }
+        if endedAt > Date() { return String(localized: "End time can't be in the future.") }
         if endedAt.timeIntervalSince(startedAt) <= session.totalPauseSeconds {
             return session.totalPauseSeconds > 0
                 ? "The window must be longer than the \(max(1, Int(session.totalPauseSeconds / 60))) min of pauses in this workout."
-                : "End must be after the start."
+                : String(localized: "End must be after the start.")
         }
         return nil
     }
@@ -320,23 +321,23 @@ private struct EditWorkoutSheet: View {
                 .foregroundStyle(PulseColors.textPrimary)
                 .padding(.top, 8)
 
-            fieldRow("Activity") {
+            fieldRow(String(localized: "Activity")) {
                 Picker("Activity type", selection: $type) {
                     ForEach(ActivityMeta.allKinds) { kind in
-                        Label(kind.label, systemImage: kind.symbol).tag(kind.type)
+                        Label(kind.localizedLabel, systemImage: kind.symbol).tag(kind.type)
                     }
                 }
                 .pickerStyle(.menu)
                 .tint(PulseColors.accent)
             }
 
-            fieldRow("Starts") {
+            fieldRow(String(localized: "Starts")) {
                 DatePicker("", selection: $startedAt, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden()
                     .tint(PulseColors.accent)
             }
 
-            fieldRow("Ends") {
+            fieldRow(String(localized: "Ends")) {
                 DatePicker("", selection: $endedAt, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden()
                     .tint(PulseColors.accent)
@@ -439,7 +440,7 @@ struct RecordSelectView: View {
                                     .foregroundStyle(isSelected ? .white : PulseColors.textSecondary)
                                     .frame(width: 46, height: 46)
                                     .background(isSelected ? Color.white.opacity(0.22) : PulseColors.cardSoft, in: Circle())
-                                Text(kind.label)
+                                Text(kind.localizedLabel)
                                     .font(PulseFont.bodyEmphasis)
                                     .foregroundStyle(isSelected ? .white : PulseColors.textPrimary)
                                 Text(kind.helper)
@@ -469,7 +470,7 @@ struct RecordSelectView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(kind.label)
+                        .accessibilityLabel(kind.localizedLabel)
                         .accessibilityHint(kind.helper)
                         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                     }
@@ -488,7 +489,7 @@ struct RecordSelectView: View {
                 .padding(16)
                 .pulseGlass(RoundedRectangle(cornerRadius: 20, style: .continuous))
 
-                PrimaryButton(title: "Start", systemImage: "play.fill") {
+                PrimaryButton(title: String(localized: "Start"), systemImage: "play.fill") {
                     let willUseGps = useGps && gpsCapable
                     let session = liveWorkout.start(type: selected, useGps: willUseGps)
                     UINotificationFeedbackGenerator().notificationOccurred(.success)   // "it started" cue
@@ -542,7 +543,7 @@ struct RecordLiveView: View {
                             Image(systemName: ActivityMeta.icon(session.type))
                                 .font(PulseFont.title2)
                                 .foregroundStyle(PulseColors.accent)
-                            Text(ActivityMeta.label(session.type))
+                            Text(ActivityMeta.meta(session.type).localizedLabel)
                                 .font(PulseFont.title.weight(.bold))
                                 .foregroundStyle(PulseColors.textPrimary)
                                 .lineLimit(1)
@@ -603,10 +604,11 @@ struct RecordLiveView: View {
             .background(PulseColors.background)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 12) {
-                    SecondaryButton(title: paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
+                    SecondaryButton(title: paused ? String(localized: "Resume") : String(localized: "Pause"),
+                        systemImage: paused ? "play.fill" : "pause.fill") {
                         if paused { liveWorkout.resume(session) } else { liveWorkout.pause(session) }
                     }
-                    PrimaryButton(title: "Finish", systemImage: "flag.checkered") { confirmFinish = true }
+                    PrimaryButton(title: String(localized: "Finish"), systemImage: "flag.checkered") { confirmFinish = true }
                 }
                 .padding(16)
             }
@@ -620,26 +622,26 @@ struct RecordLiveView: View {
             }
             .sheet(isPresented: $confirmFinish) {
                 WorkoutEndSheet(
-                    title: "Finish workout?",
-                    message: "Your workout will be saved with its time, route, and ring measurements.",
+                    title: String(localized: "Finish workout?"),
+                    message: String(localized: "Your workout will be saved with its time, route, and ring measurements."),
                     stats: endSheetStats(session: session),
-                    confirmTitle: "Finish workout",
+                    confirmTitle: String(localized: "Finish workout"),
                     confirmIcon: "flag.checkered",
                     destructive: false
                 ) { finish(session) }
             }
             .sheet(isPresented: $confirmDiscard) {
                 WorkoutEndSheet(
-                    title: "Discard workout?",
-                    message: "This recording will be deleted and won't count toward your activity.",
+                    title: String(localized: "Discard workout?"),
+                    message: String(localized: "This recording will be deleted and won't count toward your activity."),
                     stats: endSheetStats(session: session),
-                    confirmTitle: "Discard workout",
+                    confirmTitle: String(localized: "Discard workout"),
                     confirmIcon: "trash",
                     destructive: true
                 ) { discard(session) }
             }
         } else {
-            EmptyStateView(title: "No active workout", body: "Start a workout from Activity.")
+            EmptyStateView(title: String(localized: "No active workout"), body: String(localized: "Start a workout from Activity."))
         }
     }
 
@@ -667,7 +669,7 @@ struct RecordLiveView: View {
     /// Mini recap shown on the finish/discard sheets.
     private func endSheetStats(session: ActivitySession) -> [(label: String, value: String)] {
         var stats: [(label: String, value: String)] = [
-            (label: "Duration", value: ActivityMeta.duration(elapsed(session: session, now: Date())))
+            (label: String(localized: "Duration"), value: ActivityMeta.duration(elapsed(session: session, now: Date())))
         ]
         if session.useGps {
             let meters = liveWorkout.stats?.distanceMeters ?? 0
@@ -678,10 +680,10 @@ struct RecordLiveView: View {
             } else {
                 value = "—"
             }
-            stats.append((label: "Distance", value: value))
+            stats.append((label: String(localized: "Distance"), value: value))
         }
         if let hr = liveWorkout.stats?.lastHR?.value ?? coordinator.latestHRValue {
-            stats.append((label: "Heart rate", value: "\(hr) bpm"))
+            stats.append((label: String(localized: "Heart rate"), value: "\(hr) bpm"))
         }
         return stats
     }
@@ -743,7 +745,7 @@ private struct LiveDistanceTile: View {
     let units: UnitsPreference
 
     var body: some View {
-        LiveStatTile(value: label, label: "Distance")
+        LiveStatTile(value: label, label: String(localized: "Distance"))
     }
 
     private var label: String {
@@ -764,8 +766,8 @@ private struct LiveHRTile: View {
             let hr = stats?.lastHR
             LiveSensorTile(
                 value: hr.map { "\($0.value)" } ?? "—",
-                unit: hr == nil ? nil : "bpm",
-                label: "Heart rate",
+                unit: hr == nil ? nil : String(localized: "bpm"),
+                label: String(localized: "Heart rate"),
                 subtitle: subtitle(now: timeline.date),
                 pulsing: coordinator.hrState == .measuring,
                 tint: PulseColors.heartRate,
@@ -804,7 +806,7 @@ private struct LiveSpO2Tile: View {
             LiveSensorTile(
                 value: spo2.map { "\($0.value)%" } ?? "—",
                 unit: nil,
-                label: "SpO₂",
+                label: String(localized: "SpO₂"),
                 subtitle: subtitle(now: timeline.date),
                 pulsing: coordinator.spo2State == .measuring,
                 tint: PulseColors.spo2,
@@ -819,16 +821,16 @@ private struct LiveSpO2Tile: View {
         case .ringLog:
             // No instant SpO2 on this ring — the tile shows the newest all-day log value.
             if let at = stats?.lastSpO2?.at { return "ring log · \(agoLabel(at, now: now))" }
-            return "from ring log"
+            return String(localized: "from ring log")
         case .off:
-            return "off"
+            return String(localized: "off")
         default:
             break
         }
         let interval = TimeInterval(WorkoutPrefsStore.shared.settings.spo2PollIntervalSeconds)
         guard let last = stats?.lastSpO2?.at else { return "every \(max(1, Int(interval) / 60)) min" }
         let remaining = max(0, interval - now.timeIntervalSince(last))
-        return remaining > 0 ? "next in \(ActivityMeta.duration(Int(remaining)))" : "due now"
+        return remaining > 0 ? "next in \(ActivityMeta.duration(Int(remaining)))" : String(localized: "due now")
     }
 }
 
@@ -842,7 +844,7 @@ private struct LivePaceTile: View {
     let units: UnitsPreference
 
     var body: some View {
-        LiveStatTile(value: label, label: showsSpeed ? "Speed" : "Pace")
+        LiveStatTile(value: label, label: showsSpeed ? String(localized: "Speed") : String(localized: "Pace"))
     }
 
     private var label: String {
@@ -935,7 +937,7 @@ private struct WorkoutEndSheet: View {
     let confirmTitle: String
     let confirmIcon: String
     var destructive: Bool = false
-    var cancelTitle: String = "Keep recording"
+    var cancelTitle: String = String(localized: "Keep recording")
     let onConfirm: () -> Void
 
     var body: some View {

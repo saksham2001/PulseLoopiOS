@@ -109,13 +109,13 @@ enum SleepFormat {
         guard let minutes, minutes >= 0 else { return "—" }
         let h = minutes / 60
         let m = minutes % 60
-        if h <= 0 { return "\(m)m" }
-        return "\(h)h \(String(format: "%02d", m))m"
+        if h <= 0 { return String(localized: "\(m)m") }
+        return String(localized: "\(h)h \(String(format: "%02d", m))m")
     }
 
     private static let clockTimeFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "h:mm a"
+        f.setLocalizedDateFormatFromTemplate("jmm")
         return f
     }()
 
@@ -140,10 +140,10 @@ struct SleepNoDataState {
 
 enum SleepInsights {
     static let rangeHeroLabel: [SleepRangeKey: String] = [
-        .day: "Last Sleep",
-        .week: "AVG Weekly Sleep",
-        .month: "AVG Monthly Sleep",
-        .year: "AVG Yearly Sleep"
+        .day: String(localized: "Last Sleep"),
+        .week: String(localized: "AVG Weekly Sleep"),
+        .month: String(localized: "AVG Monthly Sleep"),
+        .year: String(localized: "AVG Yearly Sleep")
     ]
 
     private static let minAggNights = 2
@@ -254,55 +254,73 @@ enum SleepInsights {
     }
 
     private static func nightsTrackedChip(_ valid: Int, _ expected: Int) -> String {
-        "\(valid) of \(expected) tracked"
+        String(localized: "\(valid) of \(expected) tracked")
     }
 
     private static func goalDeltaChip(_ avgMin: Int, _ goalMin: Int?) -> String? {
         guard let goalMin else { return nil }
         let delta = avgMin - goalMin
-        if abs(delta) <= 20 { return "On target" }
-        return delta < 0 ? "Below goal" : "Above goal"
+        if abs(delta) <= 20 { return String(localized: "On target") }
+        return delta < 0 ? String(localized: "Below goal") : String(localized: "Above goal")
     }
 
     private static func consistencyChip(_ valid: [SleepSummary]) -> String? {
         guard let sd = durationConsistency(valid) else { return nil }
-        if sd <= 40 { return "Consistent" }
-        if sd >= 80 { return "Variable nights" }
+        if sd <= 40 { return String(localized: "Consistent") }
+        if sd >= 80 { return String(localized: "Variable nights") }
         return nil
     }
 
     /// Day view with a real session.
     static func dayCoach(_ sleep: SleepSummary, score: Int, awakePct: Int?, deepPct: Int, activitySteps: Int?) -> SleepCoach {
         var chips: [String] = []
-        if sleep.session.totalMinutes >= 420 && sleep.session.totalMinutes <= 540 { chips.append("Good duration") }
-        if deepPct >= 13 && deepPct <= 23 { chips.append("Deep sleep balanced") }
-        else if deepPct > 23 { chips.append("Deep sleep strong") }
-        if let awakePct, awakePct <= 10 { chips.append("Awake time low") }
+        if sleep.session.totalMinutes >= 420 && sleep.session.totalMinutes <= 540 { chips.append(String(localized: "Good duration")) }
+        if deepPct >= 13 && deepPct <= 23 { chips.append(String(localized: "Deep sleep balanced")) }
+        else if deepPct > 23 { chips.append(String(localized: "Deep sleep strong")) }
+        if let awakePct, awakePct <= 10 { chips.append(String(localized: "Awake time low")) }
 
         if score >= 85 {
             let body = (activitySteps ?? 0) > 5000
-                ? "Looks like a strong night after a more active day. Your duration was solid and deep sleep made up a healthy part of the night, which kept the score high."
-                : "Your sleep duration and stage balance were strong. Deep sleep looked supportive, which helped keep the overall score high."
-            return SleepCoach(headline: "Strong recovery signal", body: body, chips: Array((chips.isEmpty ? ["Excellent"] : chips).prefix(3)))
+                ? String(localized: """
+                    Looks like a strong night after a more active day. Your duration was solid and \
+                    deep sleep made up a healthy part of the night, which kept the score high.
+                    """)
+                : String(localized: """
+                    Your sleep duration and stage balance were strong. Deep sleep \
+                    looked supportive, which helped keep the overall score high.
+                    """)
+            return SleepCoach(headline: String(localized: "Strong recovery signal"), body: body,
+                chips: Array((chips.isEmpty ? [String(localized: "Excellent")] : chips).prefix(3)))
         }
         if let awakePct, awakePct > 15 {
             return SleepCoach(
-                headline: "Good sleep, with some restlessness",
-                body: "You slept long enough, but awake time was a bit elevated. If this repeats, look at late caffeine, alcohol, temperature, or stress near bedtime.",
-                chips: Array((["Awake time elevated"] + chips).prefix(3))
+                headline: String(localized: "Good sleep, with some restlessness"),
+                body: String(localized: """
+                    You slept long enough, but awake time was a bit elevated. If this repeats, \
+                    look at late caffeine, alcohol, temperature, or stress near bedtime.
+                    """),
+                chips: Array(([String(localized: "Awake time elevated")] + chips).prefix(3))
             )
         }
         if sleep.session.totalMinutes < 390 {
             return SleepCoach(
-                headline: "Duration held the score back",
-                body: "The stage mix was useful, but total sleep time was short for a full recovery window. A slightly earlier wind-down would likely improve tomorrow's score.",
-                chips: Array((["Short duration"] + chips).prefix(3))
+                headline: String(localized: "Duration held the score back"),
+                body: String(localized: """
+                    The stage mix was useful, but total sleep time was short for a full recovery \
+                    window. A slightly earlier wind-down would likely improve tomorrow's score.
+                    """),
+                chips: Array(([String(localized: "Short duration")] + chips).prefix(3))
             )
         }
         return SleepCoach(
-            headline: "Solid night overall",
-            body: "Your sleep was in a workable range, with the score shaped mostly by duration and stage balance. Deep and light sleep were readable enough to give a useful recovery snapshot.",
-            chips: Array((chips.isEmpty ? ["Good"] : chips).prefix(3))
+            headline: String(localized: "Solid night overall"),
+            body: String(localized:
+                """
+                Your sleep was in a workable range, with the score shaped mostly by duration and stage \
+                balance. Deep and light sleep were readable enough to give a useful recovery snapshot.
+                """
+            ),
+            chips: Array((chips.isEmpty ? [String(localized: "Good")] : chips).prefix(3))
         )
     }
 
@@ -338,16 +356,16 @@ enum SleepInsights {
             let body = incomplete
                 ? "You averaged \(avgText) across \(valid.count) tracked nights this week. That's a useful read, but \(missing) missing \(missingWord) mean the trend is still incomplete."
                 : "You averaged \(avgText) across the full week. Your nights were tracked consistently, so this is a dependable picture of where your sleep sits right now."
-            return SleepCoach(headline: "Your week at a glance", body: body, chips: chips)
+            return SleepCoach(headline: String(localized: "Your week at a glance"), body: body, chips: chips)
         case .month:
             let sparse = Double(valid.count) < Double(expectedNights) * 0.5
             let body = sparse
                 ? "Your monthly average is \(avgText), but coverage is low (\(coveragePhrase)), so I'd treat that number cautiously. More nights tracked will sharpen the trend."
                 : "Your monthly average is \(avgText) across \(coveragePhrase). The biggest lever is consistency — a few short nights move this number more than any single great one."
-            return SleepCoach(headline: "Your month in sleep", body: body, chips: chips)
+            return SleepCoach(headline: String(localized: "Your month in sleep"), body: body, chips: chips)
         default:
             return SleepCoach(
-                headline: "Your long-term sleep trend",
+                headline: String(localized: "Your long-term sleep trend"),
                 // swiftlint:disable:next line_length
                 body: "Across the year your tracked average is \(avgText) over \(valid.count) nights. The long-term trend is still forming — as more months fill in, I'll be able to compare seasonal changes and consistency.",
                 chips: chips
@@ -358,13 +376,29 @@ enum SleepInsights {
     static func noDataState(_ range: SleepRangeKey) -> SleepNoDataState {
         switch range {
         case .day:
-            return SleepNoDataState(label: "Last Sleep", value: "No sleep captured last night", support: "Wear your ring overnight so PulseLoop can track your next night.")
+            return SleepNoDataState(
+                label: String(localized: "Last Sleep"),
+                value: String(localized: "No sleep captured last night"),
+                support: String(localized: "Wear your ring overnight so PulseLoop can track your next night.")
+            )
         case .week:
-            return SleepNoDataState(label: "Weekly Sleep", value: "Not enough weekly data", support: "Wear your ring overnight for a few nights to build a weekly view.")
+            return SleepNoDataState(
+                label: String(localized: "Weekly Sleep"),
+                value: String(localized: "Not enough weekly data"),
+                support: String(localized: "Wear your ring overnight for a few nights to build a weekly view.")
+            )
         case .month:
-            return SleepNoDataState(label: "Monthly Sleep", value: "Not enough monthly data", support: "Track more nights this month to see a monthly average.")
+            return SleepNoDataState(
+                label: String(localized: "Monthly Sleep"),
+                value: String(localized: "Not enough monthly data"),
+                support: String(localized: "Track more nights this month to see a monthly average.")
+            )
         case .year:
-            return SleepNoDataState(label: "Yearly Sleep", value: "Not enough yearly data", support: "Long-term insights appear as more nights are tracked.")
+            return SleepNoDataState(
+                label: String(localized: "Yearly Sleep"),
+                value: String(localized: "Not enough yearly data"),
+                support: String(localized: "Long-term insights appear as more nights are tracked.")
+            )
         }
     }
 }

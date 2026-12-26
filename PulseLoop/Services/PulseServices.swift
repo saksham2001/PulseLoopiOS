@@ -348,7 +348,8 @@ enum MetricsService {
     
     private static func calibrationState(device: Device?, activityRows: [ActivityDaily], isDemo: Bool, context: ModelContext) -> CalibrationState {
         if isDemo {
-            return CalibrationState(isCalibrating: false, day: calibrationDays, totalDays: calibrationDays, startedAt: nil, reason: "Demo data active")
+            return CalibrationState(isCalibrating: false, day: calibrationDays,
+                totalDays: calibrationDays, startedAt: nil, reason: String(localized: "Demo data active"))
         }
         var candidates: [Date] = []
         if let lastConnected = device?.lastConnectedAt { candidates.append(lastConnected) }
@@ -372,7 +373,7 @@ enum MetricsService {
             day: day,
             totalDays: calibrationDays,
             startedAt: started,
-            reason: day < calibrationDays ? "Learning your baseline" : "Baseline ready"
+            reason: day < calibrationDays ? String(localized: "Learning your baseline") : String(localized: "Baseline ready")
         )
     }
     
@@ -425,7 +426,7 @@ enum MetricsService {
                 sampleCount: activitySampleCount,
                 requiredSamples: minimumTrendDays,
                 lastUpdatedAt: today?.syncedAt,
-                status: activityStatus("Steps", today: today, calibration: calibration, isDemo: isDemo),
+                status: activityStatus(String(localized: "Steps"), today: today, calibration: calibration, isDemo: isDemo),
                 zeroIsReal: today?.steps == 0
             ),
             .calories: metricState(
@@ -435,7 +436,7 @@ enum MetricsService {
                 sampleCount: activitySampleCount,
                 requiredSamples: minimumTrendDays,
                 lastUpdatedAt: today?.syncedAt,
-                status: activityStatus("Calories", today: today, calibration: calibration, isDemo: isDemo),
+                status: activityStatus(String(localized: "Calories"), today: today, calibration: calibration, isDemo: isDemo),
                 zeroIsReal: today?.calories == 0
             ),
             .distance: metricState(
@@ -445,7 +446,7 @@ enum MetricsService {
                 sampleCount: activitySampleCount,
                 requiredSamples: minimumTrendDays,
                 lastUpdatedAt: today?.syncedAt,
-                status: activityStatus("Distance", today: today, calibration: calibration, isDemo: isDemo),
+                status: activityStatus(String(localized: "Distance"), today: today, calibration: calibration, isDemo: isDemo),
                 zeroIsReal: today?.distanceMeters == 0
             ),
             .activeMinutes: metricState(
@@ -455,7 +456,7 @@ enum MetricsService {
                 sampleCount: activitySampleCount,
                 requiredSamples: minimumTrendDays,
                 lastUpdatedAt: today?.syncedAt,
-                status: activityStatus("Active minutes", today: today, calibration: calibration, isDemo: isDemo),
+                status: activityStatus(String(localized: "Active minutes"), today: today, calibration: calibration, isDemo: isDemo),
                 zeroIsReal: today?.activeMinutes == 0
             ),
             .heartRate: metricState(
@@ -483,7 +484,8 @@ enum MetricsService {
                 sampleCount: sleep == nil ? 0 : 1,
                 requiredSamples: 1,
                 lastUpdatedAt: sleep?.session.syncedAt,
-                status: sleep == nil ? "No sleep data" : calibration.isCalibrating ? "Baseline learning" : "Sleep synced"
+                status: sleep == nil ? String(localized: "No sleep data") : calibration.isCalibrating
+                    ? String(localized: "Baseline learning") : String(localized: "Sleep synced")
             )
         ]
     }
@@ -524,16 +526,16 @@ enum MetricsService {
     }
     
     private static func activityStatus(_ label: String, today: ActivityDaily?, calibration: CalibrationState, isDemo: Bool) -> String {
-        if today == nil { return "No data yet" }
-        if isDemo { return "Demo" }
-        if calibration.isCalibrating { return "Baseline learning" }
-        return "\(label) synced"
+        if today == nil { return String(localized: "No data yet") }
+        if isDemo { return String(localized: "Demo") }
+        if calibration.isCalibrating { return String(localized: "Baseline learning") }
+        return String(localized: "\(label) synced")
     }
     
     private static func readingStatus(rowExists: Bool, calibration: CalibrationState, isDemo: Bool) -> String {
-        if isDemo && rowExists { return "Demo" }
-        if rowExists && calibration.isCalibrating { return "Baseline learning" }
-        return rowExists ? "Latest reading" : "No reading yet"
+        if isDemo && rowExists { return String(localized: "Demo") }
+        if rowExists && calibration.isCalibrating { return String(localized: "Baseline learning") }
+        return rowExists ? String(localized: "Latest reading") : String(localized: "No reading yet")
     }
     
     private static func goalsSummary(context: ModelContext) -> GoalsSummary {

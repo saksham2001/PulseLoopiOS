@@ -8,19 +8,19 @@ import SwiftUI
 extension MeasurementSheet.Kind {
     var title: String {
         switch self {
-        case .hr: return "Heart Rate"
-        case .spo2: return "Blood Oxygen"
-        case .hrv: return "Heart Rate Variability"
-        case .stress: return "Stress"
-        case .temperature: return "Temperature"
-        case .bloodPressure: return "Blood Pressure"
-        case .vitals: return "Vitals"
+        case .hr: return String(localized: "Heart Rate")
+        case .spo2: return String(localized: "Blood Oxygen")
+        case .hrv: return String(localized: "Heart Rate Variability")
+        case .stress: return String(localized: "Stress")
+        case .temperature: return String(localized: "Temperature")
+        case .bloodPressure: return String(localized: "Blood Pressure")
+        case .vitals: return String(localized: "Vitals")
         }
     }
 
     var unit: String {
         switch self {
-        case .hr, .vitals: return "bpm"
+        case .hr, .vitals: return String(localized: "bpm")
         case .spo2: return "%"
         case .hrv: return "ms"
         case .stress: return "/ 100"
@@ -55,26 +55,26 @@ extension MeasurementSheet.Kind {
     /// Shown while the sheet holds before arming — what the user should do to make the reading work.
     var instruction: String {
         switch self {
-        case .hr: return "Rest your wrist on a flat surface and keep still."
-        case .spo2: return "Keep the ring pressed firmly to your skin and breathe normally."
-        case .hrv: return "Sit still and breathe normally — HRV needs a steady stretch of beats."
-        case .stress: return "Sit still and breathe normally — stress is read from a steady stretch of beats."
-        case .temperature: return "Keep the ring snug and your hand still."
-        case .bloodPressure: return "Sit upright, rest your hand at heart height, and stay still."
-        case .vitals: return "Sit upright, rest your hand at heart height, and stay still. This takes about a minute."
+        case .hr: return String(localized: "Rest your wrist on a flat surface and keep still.")
+        case .spo2: return String(localized: "Keep the ring pressed firmly to your skin and breathe normally.")
+        case .hrv: return String(localized: "Sit still and breathe normally — HRV needs a steady stretch of beats.")
+        case .stress: return String(localized: "Sit still and breathe normally — stress is read from a steady stretch of beats.")
+        case .temperature: return String(localized: "Keep the ring snug and your hand still.")
+        case .bloodPressure: return String(localized: "Sit upright, rest your hand at heart height, and stay still.")
+        case .vitals: return String(localized: "Sit upright, rest your hand at heart height, and stay still. This takes about a minute.")
         }
     }
 
     /// Shown under the ring while the measurement runs.
     var workingCopy: String {
         switch self {
-        case .hr: return "Finding your pulse…"
-        case .spo2: return "Reading blood oxygen…"
-        case .hrv: return "Reading heart rate variability…"
-        case .stress: return "Measuring stress…"
-        case .temperature: return "Measuring temperature…"
-        case .bloodPressure: return "Measuring blood pressure…"
-        case .vitals: return "Measuring your vitals…"
+        case .hr: return String(localized: "Finding your pulse…")
+        case .spo2: return String(localized: "Reading blood oxygen…")
+        case .hrv: return String(localized: "Reading heart rate variability…")
+        case .stress: return String(localized: "Measuring stress…")
+        case .temperature: return String(localized: "Measuring temperature…")
+        case .bloodPressure: return String(localized: "Measuring blood pressure…")
+        case .vitals: return String(localized: "Measuring your vitals…")
         }
     }
 
@@ -84,19 +84,20 @@ extension MeasurementSheet.Kind {
         case .hr:
             // HR's failure mode is now "we read you, but the numbers never agreed" — see
             // `HRSampleWindow`. Stillness is the lever the user has, so the copy asks for stillness.
-            return "Couldn't get a steady heart-rate reading. Keep the ring snug and your hand still, then try again."
+            return String(localized: "Couldn't get a steady heart-rate reading. Keep the ring snug and your hand still, then try again.")
         case .spo2:
-            return "Couldn't get a blood-oxygen reading. Wear the ring snugly and keep still, then try again."
+            return String(localized: "Couldn't get a blood-oxygen reading. Wear the ring snugly and keep still, then try again.")
         case .hrv:
-            return "Couldn't get an HRV reading. Wear the ring snugly, keep still, and try again."
+            return String(localized: "Couldn't get an HRV reading. Wear the ring snugly, keep still, and try again.")
         case .stress:
-            return "Couldn't get a stress reading. Wear the ring snugly, keep still, and try again."
+            return String(localized: "Couldn't get a stress reading. Wear the ring snugly, keep still, and try again.")
         case .temperature:
-            return "Couldn't get a temperature reading. Wear the ring snugly, keep still, and try again."
+            return String(localized: "Couldn't get a temperature reading. Wear the ring snugly, keep still, and try again.")
         case .bloodPressure:
-            return "Couldn't get a blood-pressure reading. Wear the ring snugly, rest your hand at heart height, and try again."
+            return String(localized:
+                "Couldn't get a blood-pressure reading. Wear the ring snugly, rest your hand at heart height, and try again.")
         case .vitals:
-            return "Couldn't get a reading. Wear the ring snugly, keep still, and try again."
+            return String(localized: "Couldn't get a reading. Wear the ring snugly, keep still, and try again.")
         }
     }
 
@@ -104,7 +105,7 @@ extension MeasurementSheet.Kind {
     /// state). Deliberately one message for every kind: the fix is the same regardless of which vital
     /// was being measured, and naming the vital here would only bury the one instruction that matters.
     var notWornMessage: String {
-        "The ring isn't detecting your finger. Put it on snugly, then try again."
+        String(localized: "The ring isn't detecting your finger. Put it on snugly, then try again.")
     }
 
     /// SpO₂ breathes rather than beats — its ambient pulse runs at a slower cadence.
@@ -115,10 +116,10 @@ extension MeasurementSheet.Kind {
 extension MeasurementSheet.Stage {
     func eyebrow(isCombinedSweep: Bool) -> String {
         switch self {
-        case .preparing: return "GET READY"
-        case .searching, .locking: return "MEASURING"
-        case .result: return isCombinedSweep ? "RESULTS" : "COMPLETE"
-        case .error: return "ISSUE"
+        case .preparing: return String(localized: "GET READY")
+        case .searching, .locking: return String(localized: "MEASURING")
+        case .result: return isCombinedSweep ? String(localized: "RESULTS") : String(localized: "COMPLETE")
+        case .error: return String(localized: "ISSUE")
         }
     }
 

@@ -88,7 +88,7 @@ struct WorkoutMetricsSections: View {
             }
 
             if hr.count > 1 {
-                chartCard(title: "HEART RATE", footnote: hrFootnote) {
+                chartCard(title: String(localized: "HEART RATE"), footnote: hrFootnote) {
                     ActivityZoneLineChart(
                         samples: hr,
                         startAt: session.startedAt,
@@ -103,7 +103,7 @@ struct WorkoutMetricsSections: View {
             }
 
             if spo2.count > 1 {
-                chartCard(title: "BLOOD OXYGEN", footnote: spo2Footnote) {
+                chartCard(title: String(localized: "BLOOD OXYGEN"), footnote: spo2Footnote) {
                     ActivityZoneLineChart(
                         samples: spo2,
                         startAt: session.startedAt,
@@ -120,7 +120,7 @@ struct WorkoutMetricsSections: View {
             }
 
             if let elevation, altitudes.count >= 3 {
-                chartCard(title: "ELEVATION",
+                chartCard(title: String(localized: "ELEVATION"),
                           footnote: String(format: "↑ %.0f m   ↓ %.0f m", elevation.gain, elevation.loss)) {
                     ElevationAreaChart(altitudes: altitudes, height: 120)
                 }
@@ -158,7 +158,7 @@ struct WorkoutMetricsSections: View {
             if savedBadge {
                 Text("WORKOUT SAVED").font(PulseFont.caption2).tracking(1.8).foregroundStyle(PulseColors.accent)
             }
-            Text(ActivityMeta.label(session.type)).font(PulseFont.title2).foregroundStyle(PulseColors.textPrimary)
+            Text(ActivityMeta.meta(session.type).localizedLabel).font(PulseFont.title2).foregroundStyle(PulseColors.textPrimary)
             Text(dateRange).font(PulseFont.footnote.weight(.regular)).foregroundStyle(PulseColors.textMuted)
         }
         .frame(maxWidth: .infinity)
@@ -168,12 +168,12 @@ struct WorkoutMetricsSections: View {
     /// e.g. "Today · 7:32 – 8:05 AM" or "May 28 · 6:10 – 6:48 PM".
     private var dateRange: String {
         let time = DateFormatter(); time.dateFormat = "h:mm"
-        let timeAmPm = DateFormatter(); timeAmPm.dateFormat = "h:mm a"
+        let timeAmPm = DateFormatter(); timeAmPm.setLocalizedDateFormatFromTemplate("jmm")
         let day: String
         if Calendar.current.isDateInToday(session.startedAt) {
-            day = "Today"
+            day = String(localized: "Today")
         } else if Calendar.current.isDateInYesterday(session.startedAt) {
-            day = "Yesterday"
+            day = String(localized: "Yesterday")
         } else {
             let d = DateFormatter(); d.dateFormat = "MMM d"
             day = d.string(from: session.startedAt)
@@ -216,14 +216,14 @@ struct WorkoutMetricsSections: View {
         // indoor: duration/active-min/calories), so the grid fills in the rest without repeating.
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
             if session.showsGpsHeadline {
-                WorkoutStat(label: "Calories", value: session.calories.map { "\(Int($0))" } ?? "—")
+                WorkoutStat(label: String(localized: "Calories"), value: session.calories.map { "\(Int($0))" } ?? "—")
             }
-            WorkoutStat(label: "Avg HR", value: session.avgHeartRate.map { "\(Int($0))" } ?? "—")
-            WorkoutStat(label: "Max HR", value: session.maxHeartRate.map { "\(Int($0))" } ?? "—")
-            WorkoutStat(label: "Min HR", value: session.minHeartRate.map { "\(Int($0))" } ?? "—")
-            WorkoutStat(label: "SpO₂", value: session.latestSpO2.map { "\(Int($0))%" } ?? "—")
+            WorkoutStat(label: String(localized: "Avg HR"), value: session.avgHeartRate.map { "\(Int($0))" } ?? "—")
+            WorkoutStat(label: String(localized: "Max HR"), value: session.maxHeartRate.map { "\(Int($0))" } ?? "—")
+            WorkoutStat(label: String(localized: "Min HR"), value: session.minHeartRate.map { "\(Int($0))" } ?? "—")
+            WorkoutStat(label: String(localized: "SpO₂"), value: session.latestSpO2.map { "\(Int($0))%" } ?? "—")
             if session.showsGpsHeadline, ActivityMetricSet.set(for: session.type).showsElevation, let elevationGain {
-                WorkoutStat(label: "Elev gain", value: String(format: "%.0f m", elevationGain))
+                WorkoutStat(label: String(localized: "Elev gain"), value: String(format: "%.0f m", elevationGain))
             }
         }
     }
@@ -250,16 +250,17 @@ private struct SummaryHeroBand: View {
         if session.showsGpsHeadline {
             let d = session.distanceMeters.map { UnitsFormatter.distance(meters: $0, units: units) }
             return [
-                Metric(value: d?.value ?? "—", label: (d?.unit ?? "km").uppercased(), tint: PulseColors.distance),
-                Metric(value: dur, label: "DURATION", tint: PulseColors.textPrimary),
+                Metric(value: d?.value ?? "—", label: (d?.unit ?? String(localized: "km")).uppercased(), tint: PulseColors.distance),
+                Metric(value: dur, label: String(localized: "DURATION"), tint: PulseColors.textPrimary),
                 thirdGpsMetric
             ]
         } else {
             let cals = session.calories.map { "\(Int($0))" } ?? "—"
             return [
-                Metric(value: dur, label: "DURATION", tint: PulseColors.textPrimary),
-                Metric(value: durationSeconds.map { "\($0 / 60)" } ?? "—", label: "ACTIVE MIN", tint: PulseColors.success),
-                Metric(value: cals, label: "CALORIES", tint: PulseColors.calories)
+                Metric(value: dur, label: String(localized: "DURATION"), tint: PulseColors.textPrimary),
+                Metric(value: durationSeconds.map { "\($0 / 60)" } ?? "—",
+                    label: String(localized: "ACTIVE MIN"), tint: PulseColors.success),
+                Metric(value: cals, label: String(localized: "CALORIES"), tint: PulseColors.calories)
             ]
         }
     }
@@ -271,16 +272,18 @@ private struct SummaryHeroBand: View {
             if let meters = session.distanceMeters, let seconds = durationSeconds, seconds > 0, meters >= 50 {
                 let mps = meters / Double(seconds)
                 let value = units == .imperial ? String(format: "%.1f", mps * 2.23694) : String(format: "%.1f", mps * 3.6)
-                return Metric(value: value, label: units == .imperial ? "MPH" : "KM/H", tint: PulseColors.accent)
+                return Metric(value: value,
+                    label: units == .imperial ? String(localized: "MPH") : String(localized: "KM/H"), tint: PulseColors.accent)
             }
-            return Metric(value: "—", label: units == .imperial ? "MPH" : "KM/H", tint: PulseColors.accent)
+            return Metric(value: "—", label: units == .imperial ? String(localized: "MPH") : String(localized: "KM/H"),
+                tint: PulseColors.accent)
         }
         if set.showsPace {
             let paceUnit = UnitsFormatter.paceUnit(units)
             let pace = ActivityMeta.pace(distanceMeters: session.distanceMeters, durationSeconds: durationSeconds, units: units)
             return Metric(value: pace?.replacingOccurrences(of: " \(paceUnit)", with: "") ?? "—", label: "PACE \(paceUnit)", tint: PulseColors.accent)
         }
-        return Metric(value: session.calories.map { "\(Int($0))" } ?? "—", label: "CALORIES", tint: PulseColors.calories)
+        return Metric(value: session.calories.map { "\(Int($0))" } ?? "—", label: String(localized: "CALORIES"), tint: PulseColors.calories)
     }
 
     var body: some View {
@@ -315,7 +318,7 @@ private struct SplitsTable: View {
     var activityType: String = "run"
 
     private var splitMeters: Double { units == .imperial ? 1609.344 : 1000 }
-    private var splitLabel: String { units == .imperial ? "MI" : "KM" }
+    private var splitLabel: String { units == .imperial ? String(localized: "MI") : String(localized: "KM") }
     private var paceUnit: String { units == .imperial ? "/mi" : "/km" }
 
     var body: some View {

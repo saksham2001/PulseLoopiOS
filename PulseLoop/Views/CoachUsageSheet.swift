@@ -90,16 +90,17 @@ struct CoachUsageSheet: View {
 
     private var summaryCard: some View {
         VStack(spacing: 0) {
-            usageRow(label: "Provider", value: providerLabel)
+            usageRow(label: String(localized: "Provider"), value: providerLabel)
             divider
-            usageRow(label: models.count > 1 ? "Models" : "Model", value: models.joined(separator: ", "))
+            usageRow(label: models.count > 1 ? String(localized: "Models") : String(localized: "Model"),
+                value: models.joined(separator: ", "))
             divider
-            usageRow(label: "Input tokens", value: formatTokens(totalInputTokens), mono: true)
+            usageRow(label: String(localized: "Input tokens"), value: formatTokens(totalInputTokens), mono: true)
             divider
-            usageRow(label: "Output tokens", value: formatTokens(totalOutputTokens), mono: true)
+            usageRow(label: String(localized: "Output tokens"), value: formatTokens(totalOutputTokens), mono: true)
             divider
             usageRow(
-                label: "Estimated cost",
+                label: String(localized: "Estimated cost"),
                 value: totalCost.map { String(format: "$%.4f", $0) } ?? "—",
                 mono: true
             )
@@ -147,7 +148,7 @@ struct CoachUsageSheet: View {
         let tokens = "\(message.inputTokens ?? 0) in · \(message.outputTokens ?? 0) out"
         let cost = message.costUSD.map { String(format: "$%.4f", $0) } ?? "—"
         return VStack(alignment: .leading, spacing: 2) {
-            Text(preview.isEmpty ? "(no text)" : String(preview))
+            Text(preview.isEmpty ? String(localized: "(no text)") : String(preview))
                 .font(PulseFont.caption.weight(.regular))
                 .foregroundStyle(PulseColors.textPrimary)
                 .lineLimit(1)

@@ -6,8 +6,8 @@ struct ProfileEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            SettingsGroup(header: "Identity") {
-                FormValueRow(title: "Name") {
+            SettingsGroup(header: String(localized: "Identity")) {
+                FormValueRow(title: String(localized: "Name")) {
                     TextField("Optional", text: $draft.name)
                         .textInputAutocapitalization(.words)
                         .multilineTextAlignment(.trailing)
@@ -15,7 +15,7 @@ struct ProfileEditorView: View {
                 }
             }
 
-            SettingsGroup(header: "Sex", footer: "Optional") {
+            SettingsGroup(header: String(localized: "Sex"), footer: String(localized: "Optional")) {
                 FormField {
                     Picker("Sex", selection: $draft.sex) {
                         Text("Not set").tag(String?.none)
@@ -27,25 +27,25 @@ struct ProfileEditorView: View {
                 }
             }
 
-            SettingsGroup(header: "Body metrics", footer: "Optional") {
+            SettingsGroup(header: String(localized: "Body metrics"), footer: String(localized: "Optional")) {
                 pickerRow(
-                    title: "Age",
-                    value: draft.age.map { "\($0) years" },
+                    title: String(localized: "Age"),
+                    value: draft.age.map { String(localized: "\($0) years") },
                     kind: .age
                 )
                 pickerRow(
-                    title: "Height",
+                    title: String(localized: "Height"),
                     value: heightLabel,
                     kind: .height
                 )
                 pickerRow(
-                    title: "Weight",
+                    title: String(localized: "Weight"),
                     value: weightLabel,
                     kind: .weight
                 )
             }
 
-            SettingsGroup(header: "Measurement") {
+            SettingsGroup(header: String(localized: "Measurement")) {
                 FormField {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Measurement units")
@@ -86,7 +86,7 @@ struct ProfileEditorView: View {
                     .font(PulseFont.body)
                     .foregroundStyle(PulseColors.textPrimary)
                 Spacer()
-                Text(value ?? "Not set")
+                Text(value ?? String(localized: "Not set"))
                     .font(PulseFont.subheadline.weight(.regular))
                     .foregroundStyle(value == nil ? PulseColors.textMuted : PulseColors.textSecondary)
                 Image(systemName: "chevron.right")
@@ -98,7 +98,7 @@ struct ProfileEditorView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(value ?? "Not set")
+        .accessibilityValue(value ?? String(localized: "Not set"))
     }
 
     @ViewBuilder
@@ -106,17 +106,17 @@ struct ProfileEditorView: View {
         switch kind {
         case .age:
             IntegerPickerSheet(
-                title: "Age",
+                title: String(localized: "Age"),
                 values: Array(13...100),
                 initialValue: draft.age,
                 fallback: 30,
-                label: { "\($0) years" },
+                label: { String(localized: "\($0) years") },
                 onSave: { draft.age = $0 }
             )
         case .height:
             let values = draft.units == .metric ? Array(120...220) : Array(48...87)
             IntegerPickerSheet(
-                title: "Height",
+                title: String(localized: "Height"),
                 values: values,
                 initialValue: draft.heightDisplayValue,
                 fallback: draft.units == .metric ? 175 : 69,
@@ -127,9 +127,9 @@ struct ProfileEditorView: View {
             )
         case .weight:
             DecimalValueSheet(
-                title: "Weight",
+                title: String(localized: "Weight"),
                 initialValue: draft.weightDisplayValue,
-                unit: draft.units == .metric ? "kg" : "lb",
+                unit: draft.units == .metric ? String(localized: "kg") : "lb",
                 validRange: draft.units == .metric ? 35...250 : 77...551,
                 onSave: { draft.setWeight(displayValue: $0) }
             )

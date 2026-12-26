@@ -270,13 +270,13 @@ struct MeasurementSheet: View {
         switch stage {
         case .preparing: return instruction
         case .searching:
-            if elapsed >= 20 { return "Just a few seconds more…" }
+            if elapsed >= 20 { return String(localized: "Just a few seconds more…") }
             if elapsed >= 12 {
-                return kind == .hr ? "Still working — hold steady." : "Still working — stay still."
+                return kind == .hr ? String(localized: "Still working — hold steady.") : String(localized: "Still working — stay still.")
             }
             return kind.workingCopy
-        case .locking: return kind == .hr ? "Locking it in…" : "Locking in your reading…"
-        case .result: return "Saved to your history."
+        case .locking: return kind == .hr ? String(localized: "Locking it in…") : String(localized: "Locking in your reading…")
+        case .result: return String(localized: "Saved to your history.")
         case .error: return ""
         }
     }
@@ -318,7 +318,7 @@ struct MeasurementSheet: View {
 
     private var errorMessage: String {
         guard ble.state == .connected else {
-            return "Your ring isn't connected. Reconnect it and try again."
+            return String(localized: "Your ring isn't connected. Reconnect it and try again.")
         }
         // The ring told us it wasn't on the finger, so the generic "keep still" advice would send the
         // user to fix the wrong thing — an optical sensor with no skin contact cannot read at all.
@@ -342,18 +342,18 @@ struct MeasurementSheet: View {
     /// Bucketed to ~10s while working — never a per-second string, which VoiceOver would spam.
     private var statusValue: String {
         switch stage {
-        case .preparing: return "Preparing"
+        case .preparing: return String(localized: "Preparing")
         case .searching:
             guard let window = countdownWindow else { return "Measuring \(name)" }
             let bucket = max(0, Int((window - elapsed) / 10) * 10)
             return bucket > 0 ? "Measuring \(name), about \(bucket) seconds" : "Measuring \(name)"
-        case .locking: return "Locking in your reading"
+        case .locking: return String(localized: "Locking in your reading")
         case .result:
             if kind == .vitals {
                 let count = vitals.map { VitalsResultsView.tiles(for: $0).count } ?? 0
                 return "Reading complete. \(count) results. Saved."
             }
-            guard let readingText else { return "Complete" }
+            guard let readingText else { return String(localized: "Complete") }
             return "\(readingText) \(unit). Saved."
         case .error: return errorMessage
         }
@@ -409,7 +409,7 @@ struct MeasurementSheet: View {
         elapsed = Date().timeIntervalSince(start)
         if !announcedStillWorking, elapsed >= 12 {
             announcedStillWorking = true
-            announce("Still working, keep still")
+            announce(String(localized: "Still working, keep still"))
         }
     }
 

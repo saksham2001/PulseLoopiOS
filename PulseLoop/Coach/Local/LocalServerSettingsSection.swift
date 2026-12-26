@@ -40,7 +40,7 @@ struct LocalServerSettingsSection: View {
     /// Display label for the model row: whatever the user's own server calls it. Blank is
     /// legitimate — llama.cpp ignores the field unless started with `--alias`.
     private var currentModelLabel: String {
-        store.settings.resolvedLocalModel.isEmpty ? "Not set" : store.settings.resolvedLocalModel
+        store.settings.resolvedLocalModel.isEmpty ? String(localized: "Not set") : store.settings.resolvedLocalModel
     }
 
     /// The URL problem to show inline, or nil while the field is blank (an empty field isn't an
@@ -54,7 +54,7 @@ struct LocalServerSettingsSection: View {
     /// without a URL configures nothing.
     @ViewBuilder
     var body: some View {
-        SettingsGroup(header: "Local server") {
+        SettingsGroup(header: String(localized: "Local server")) {
             FormField {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("http://192.168.1.50:11434", text: localBaseURLBinding)
@@ -80,7 +80,7 @@ struct LocalServerSettingsSection: View {
             FormField {
                 VStack(alignment: .leading, spacing: 8) {
                     QuickActionButton(
-                        label: localProbeBusy ? "Detecting…" : "Detect server & configure",
+                        label: localProbeBusy ? String(localized: "Detecting…") : String(localized: "Detect server & configure"),
                         accent: true
                     ) { detectLocalServer() }
                     .disabled(localProbeBusy || localURLProblem != nil
@@ -105,7 +105,7 @@ struct LocalServerSettingsSection: View {
             // The picker only appears once a listing exists; the field below always does, because
             // a router in front of any engine can serve names `/v1/models` doesn't enumerate.
             if !localDiscovered.isEmpty {
-                FormMenuRow(title: "Model", value: currentModelLabel) {
+                FormMenuRow(title: String(localized: "Model"), value: currentModelLabel) {
                     Picker("Model", selection: localModelBinding) {
                         ForEach(localDiscovered, id: \.self) { name in
                             Text(name).tag(name)
@@ -131,10 +131,10 @@ struct LocalServerSettingsSection: View {
             }
         }
 
-        SettingsGroup(header: "Request options", footer: Self.localRequestOptionsFooter) {
-            FormToggleRow(title: "Tool calling", isOn: localToolCallingBinding)
+        SettingsGroup(header: String(localized: "Request options"), footer: Self.localRequestOptionsFooter) {
+            FormToggleRow(title: String(localized: "Tool calling"), isOn: localToolCallingBinding)
 
-            FormMenuRow(title: "Response format", value: store.settings.localStructuredOutput.label) {
+            FormMenuRow(title: String(localized: "Response format"), value: store.settings.localStructuredOutput.label) {
                 Picker("Response format", selection: localStructuredOutputBinding) {
                     ForEach(LocalStructuredOutput.allCases) { mode in
                         Text(mode.label).tag(mode)
@@ -144,8 +144,8 @@ struct LocalServerSettingsSection: View {
 
             FormField {
                 HStack(spacing: 10) {
-                    numericField(title: "Max tokens", placeholder: "auto", binding: localMaxTokensBinding)
-                    numericField(title: "Timeout (s)", placeholder: "180", binding: localTimeoutBinding)
+                    numericField(title: String(localized: "Max tokens"), placeholder: "auto", binding: localMaxTokensBinding)
+                    numericField(title: String(localized: "Timeout (s)"), placeholder: "180", binding: localTimeoutBinding)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

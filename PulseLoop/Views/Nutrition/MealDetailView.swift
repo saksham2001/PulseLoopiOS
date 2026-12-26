@@ -39,7 +39,7 @@ struct MealDetailView: View {
                     }
                     factsCard(entry)
                     if let notes = entry.notes, !notes.isEmpty {
-                        DetailCard(title: "Notes", color: PulseColors.textMuted) {
+                        DetailCard(title: String(localized: "Notes"), color: PulseColors.textMuted) {
                             Text(notes)
                                 .font(PulseFont.body)
                                 .foregroundStyle(PulseColors.textSecondary)
@@ -51,12 +51,12 @@ struct MealDetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 96)
             } else {
-                EmptyStateView(title: "Meal not found", body: "This entry was deleted.")
+                EmptyStateView(title: String(localized: "Meal not found"), body: String(localized: "This entry was deleted."))
                     .padding(.top, 60)
             }
         }
         .background(PulseColors.background)
-        .pageChrome(entry?.name ?? "Meal") {
+        .pageChrome(entry?.name ?? String(localized: "Meal")) {
             if entry != nil {
                 Menu {
                     Button { editSheet = true } label: { Label("Edit", systemImage: "pencil") }
@@ -132,12 +132,12 @@ struct MealDetailView: View {
     }
 
     private func servingCard(_ entry: MealEntry) -> some View {
-        DetailCard(title: "Serving", color: PulseColors.calories) {
+        DetailCard(title: String(localized: "Serving"), color: PulseColors.calories) {
             VStack(alignment: .leading, spacing: 6) {
                 if let serving = entry.servingDescription {
-                    factRow("Serving size", serving)
+                    factRow(String(localized: "Serving size"), serving)
                 }
-                factRow("Quantity", quantityText(entry.quantity))
+                factRow(String(localized: "Quantity"), quantityText(entry.quantity))
             }
             .padding(.top, 12)
         }
@@ -148,20 +148,20 @@ struct MealDetailView: View {
     }
 
     private func factsCard(_ entry: MealEntry) -> some View {
-        DetailCard(title: "Nutrition Facts", color: PulseColors.calories) {
+        DetailCard(title: String(localized: "Nutrition Facts"), color: PulseColors.calories) {
             VStack(spacing: 0) {
                 // No Calories row — the hero strip above owns energy.
-                factDividedRow("Protein", "\(NutritionFormat.grams(entry.proteinG)) g", first: true)
-                factDividedRow("Carbohydrates", "\(NutritionFormat.grams(entry.carbsG)) g")
+                factDividedRow(String(localized: "Protein"), "\(NutritionFormat.grams(entry.proteinG)) g", first: true)
+                factDividedRow(String(localized: "Carbohydrates"), "\(NutritionFormat.grams(entry.carbsG)) g")
                 if let fiber = entry.fiberG {
-                    factDividedRow("Fiber", "\(NutritionFormat.grams(fiber)) g", indented: true)
+                    factDividedRow(String(localized: "Fiber"), "\(NutritionFormat.grams(fiber)) g", indented: true)
                 }
                 if let sugar = entry.sugarG {
-                    factDividedRow("Sugar", "\(NutritionFormat.grams(sugar)) g", indented: true)
+                    factDividedRow(String(localized: "Sugar"), "\(NutritionFormat.grams(sugar)) g", indented: true)
                 }
-                factDividedRow("Fat", "\(NutritionFormat.grams(entry.fatG)) g")
+                factDividedRow(String(localized: "Fat"), "\(NutritionFormat.grams(entry.fatG)) g")
                 if let sodium = entry.sodiumMg {
-                    factDividedRow("Sodium", "\(NutritionFormat.grams(sodium)) mg")
+                    factDividedRow(String(localized: "Sodium"), "\(NutritionFormat.grams(sodium)) mg")
                 }
             }
             .padding(.top, 8)
@@ -201,11 +201,12 @@ struct MealDetailView: View {
         let text: String
         switch entry.source {
         case .offBarcode, .offSearch:
-            text = "Nutrition data from Open Food Facts"
+            text = String(localized: "Nutrition data from Open Food Facts")
         case .llmEstimate:
-            text = entry.userEdited ? "Estimated by AI Coach, adjusted by you" : "Estimated by AI Coach"
+            text = entry.userEdited ? String(localized: "Estimated by AI Coach, adjusted by you")
+                : String(localized: "Estimated by AI Coach")
         case .manual:
-            text = "Entered manually"
+            text = String(localized: "Entered manually")
         }
         return Text(text)
             .font(PulseFont.caption.weight(.regular))
