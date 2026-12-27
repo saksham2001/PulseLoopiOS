@@ -587,8 +587,14 @@ final class EventPersistenceSubscriber {
         // day is empty), deduping by block start across every session on the day. Then hand off to
         // `SleepService.reconcileWakingDay`, which re-splits the day's blocks into distinct sessions
         // (main night vs. naps separated by a >= 60 min gap) and recomputes each session's bounds.
-        let allSessions = sessions ?? ((try? context.fetch(FetchDescriptor<SleepSession>())) ?? [])
-        let daySessions = allSessions.filter { calendar.isDate($0.date, inSameDayAs: dateKey) }
+        //
+        // Every packet reads the day again, so fetch only what it can touch. The window is wider than
+        // a day because `date` is midnight in whatever time zone the row was stored in; the calendar
+        // check below still decides which rows belong.
+        let windowStart = dateKey.addingTimeInterval(-2.0 * 86_400.0)
+        let windowEnd = dateKey.addingTimeInterval(2.0 * 86_400.0)
+        let nearbySessions = sessions ?? fetchRows(#Predicate<SleepSession> { $0.date > windowStart && $0.date < windowEnd })
+        let daySessions = nearbySessions.filter { calendar.isDate($0.date, inSameDayAs: dateKey) }
         let container = daySessions.min { $0.startAt < $1.startAt }
             ?? {
                 let new = SleepSession(date: dateKey, startAt: start, endAt: start, totalMinutes: 0, syncedAt: Date())
@@ -599,8 +605,8 @@ final class EventPersistenceSubscriber {
         // Rows to hand `reconcileWakingDay` (a just-created container isn't in `daySessions` yet).
         let sessionsForDay = daySessions.contains(where: { $0.id == container.id }) ? daySessions : daySessions + [container]
 
-        let daySessionIds = Set(sessionsForDay.map { $0.id })
-        let existingDayBlocks = (blocks ?? ((try? context.fetch(FetchDescriptor<SleepStageBlock>())) ?? []))
+        let daySessionIds = sessionsForDay.map { $0.id }
+        let existingDayBlocks = (blocks ?? fetchRows(#Predicate<SleepStageBlock> { daySessionIds.contains($0.sessionId) }))
             .filter { daySessionIds.contains($0.sessionId) }
         if mergingRWfitSleep {
             // A recovered journal may extend or overlap an already-imported session. Normalize by
@@ -658,5 +664,10 @@ final class EventPersistenceSubscriber {
         SleepService.reconcileWakingDay(dateKey: dateKey, context: context,
                                         daySessions: sessionsForDay,
                                         dayBlocks: existingDayBlocks + newBlocks)
+    }
+
+    /// Matching rows, including ones earlier packets inserted or changed but have not saved yet.
+    private func fetchRows<Row: PersistentModel>(_ predicate: Predicate<Row>) -> [Row] {
+        (try? context.fetch(FetchDescriptor<Row>(predicate: predicate))) ?? []
     }
 }
