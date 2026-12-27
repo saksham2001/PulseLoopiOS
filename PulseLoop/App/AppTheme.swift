@@ -15,6 +15,7 @@ enum AppRoute: Hashable {
     case settingsNotifications
     case settingsCoach
     case settingsWearable
+    case settingsRingTouch
     case settingsMeasurement
     case settingsActivityTracking
     case settingsGoals

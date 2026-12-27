@@ -158,6 +158,8 @@ struct RootAppView: View {
                     CoachSettingsDetailView()
                 case .settingsWearable:
                     WearableSettingsView(path: $path)
+                case .settingsRingTouch:
+                    R08TouchPanel()
                 case .settingsMeasurement:
                     MeasurementSettingsView()
                 case .settingsActivityTracking:

@@ -84,6 +84,13 @@ struct SettingsView: View {
                 path.append(AppRoute.settingsPhysiology)
             }
         ]
+        if ble.isTouchR08 || (ble.state != .connected && ble.lastKnownWearableModelID == WearableModel.colmiR08.id) {
+            rows.append(SettingsRowItem(
+                icon: "hand.tap", tint: PulseColors.accent,
+                title: String(localized: "Ring touch"),
+                trailingValue: ble.isTouchR08 ? ble.r08Touch.summary : String(localized: "Disconnected")
+            ) { path.append(AppRoute.settingsRingTouch) })
+        }
         // Measurement frequency configures the ring's sampling interval — shown only for rings that
         // declare `.measurementInterval` (Colmi's 0x16 pref, jring's 0x19 background-monitoring
         // cadence). Sits under Physiology, above the AI Coach.
