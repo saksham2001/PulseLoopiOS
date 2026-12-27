@@ -436,7 +436,7 @@ final class EventPersistenceSubscriber {
                 accepted: accepted,
                 rejectionReason: rejectionReason
             ))
-            if let session = ActivityRepository.sessions(context: context).first(where: { $0.id == sessionId }) {
+            if let session = ActivityRepository.session(id: sessionId, context: context) {
                 if accepted {
                     session.gpsPointCount += 1
                     session.lastGpsPointAt = timestamp
