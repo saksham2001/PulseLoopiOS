@@ -288,13 +288,18 @@ enum MqttExporter {
     private static func collectLatestVitals(context: ModelContext) -> VitalSnapshotValues {
         var availableKinds = Set<String>()
         var latestByKind: [String: Double] = [:]
+        let demo = Array(demoSources)
+        // The store applies `fetchLimit` before unsaved edits are merged in, so an unsaved change or delete
+        // of the newest row would come back as "no reading". Each such edit can hide at most one row.
+        let unsavedEdits = (context.changedModelsArray + context.deletedModelsArray).filter { $0 is Measurement }.count
         for kind in MeasurementKind.allCases {
             let kindRaw = kind.rawValue
-            let desc = FetchDescriptor<Measurement>(
-                predicate: #Predicate { $0.kindRaw == kindRaw },
+            var desc = FetchDescriptor<Measurement>(
+                predicate: #Predicate { $0.kindRaw == kindRaw && !demo.contains($0.sourceRaw) },
                 sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
             )
-            if let latest = ((try? context.fetch(desc)) ?? []).first(where: { !demoSources.contains($0.sourceRaw) }) {
+            desc.fetchLimit = 1 + unsavedEdits
+            if let latest = (try? context.fetch(desc))?.first {
                 availableKinds.insert(kindRaw)
                 latestByKind[kindRaw] = latest.value
             }
