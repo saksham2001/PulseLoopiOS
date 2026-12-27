@@ -77,4 +77,99 @@ final class MqttExporterTests: XCTestCase {
         XCTAssertTrue(config.clientId.hasPrefix("pl_"))
         XCTAssertLessThanOrEqual(config.clientId.count, 23)
     }
+
+    // MARK: - Latest vitals
+
+    private static let base = Date(timeIntervalSince1970: 1_700_000_000)
+
+    /// Autosave off, so a test's unsaved edits stay unsaved until it reads them.
+    private func makeRingContext() throws -> (context: ModelContext, ring: Device) {
+        let context = try TestSupport.makeContext()
+        context.autosaveEnabled = false
+        let ring = Device(name: "R02_ABCD", deviceType: .colmiR02, capabilities: [.heartRate, .spo2, .stress, .hrv])
+        context.insert(ring)
+        return (context, ring)
+    }
+
+    @discardableResult
+    private func insert(
+        _ kind: MeasurementKind,
+        _ value: Double,
+        at offset: Double,
+        source: MeasurementSource = .history,
+        into context: ModelContext
+    ) -> PulseLoop.Measurement {
+        let row = PulseLoop.Measurement(
+            kind: kind, value: value, unit: kind.unit, timestamp: Self.base.addingTimeInterval(offset), source: source
+        )
+        context.insert(row)
+        return row
+    }
+
+    func testLatestVitalIsFoundUnderManyNewerDemoRows() throws {
+        let (context, ring) = try makeRingContext()
+        insert(.heartRate, 61, at: 0, into: context)
+        insert(.heartRate, 64, at: 10, into: context)
+        for index in 0..<300 {
+            let row = insert(.heartRate, 199, at: Double(100 + index), source: .mock, into: context)
+            if index % 2 == 0 { row.sourceRaw = "demo" }
+        }
+        try context.save()
+
+        let snapshot = MqttExporter.collectSnapshot(context: context, device: ring, liveWorkout: nil)
+        XCTAssertEqual(snapshot.heartRateBpm, 64)
+        XCTAssertEqual(snapshot.availableKinds, [MeasurementKind.heartRate.rawValue])
+    }
+
+    func testKindsWithOnlyDemoRowsOrNoRowsAreAbsent() throws {
+        let (context, ring) = try makeRingContext()
+        XCTAssertEqual(MqttExporter.collectSnapshot(context: context, device: ring, liveWorkout: nil).availableKinds, [])
+
+        insert(.stress, 40, at: 0, source: .mock, into: context)
+        insert(.hrv, 55, at: 0, into: context).sourceRaw = "demo"
+        insert(.spo2, 97, at: 0, into: context)
+        try context.save()
+
+        let snapshot = MqttExporter.collectSnapshot(context: context, device: ring, liveWorkout: nil)
+        XCTAssertNil(snapshot.stressScore)
+        XCTAssertNil(snapshot.hrvMs)
+        XCTAssertNil(snapshot.heartRateBpm)
+        XCTAssertEqual(snapshot.spo2Percent, 97)
+        XCTAssertEqual(snapshot.availableKinds, [MeasurementKind.spo2.rawValue])
+    }
+
+    func testNewestTimestampWinsRegardlessOfInsertOrder() throws {
+        let (context, ring) = try makeRingContext()
+        for (value, offset) in [(70.0, 20.0), (72.0, 40.0), (71.0, 30.0), (60.0, 0.0)] {
+            insert(.heartRate, value, at: offset, into: context)
+            try context.save()
+        }
+        XCTAssertEqual(MqttExporter.collectSnapshot(context: context, device: ring, liveWorkout: nil).heartRateBpm, 72)
+    }
+
+    /// The publisher reads the app's shared context, which can hold edits that are not saved yet.
+    func testLatestVitalSeesUnsavedEdits() throws {
+        let (context, ring) = try makeRingContext()
+        let rows = (0..<6).map { insert(.heartRate, Double(60 + $0), at: Double($0), into: context) }
+        try context.save()
+        func heartRate() -> Int? {
+            MqttExporter.collectSnapshot(context: context, device: ring, liveWorkout: nil).heartRateBpm
+        }
+        XCTAssertEqual(heartRate(), 65)
+
+        context.delete(rows[5])
+        XCTAssertEqual(heartRate(), 64, "unsaved delete of the newest row")
+        rows[4].sourceRaw = MeasurementSource.mock.rawValue
+        XCTAssertEqual(heartRate(), 63, "newest row turned demo, unsaved")
+        rows[3].timestamp = Self.base.addingTimeInterval(-100)
+        XCTAssertEqual(heartRate(), 62, "newest row moved back, unsaved")
+        rows[2].value = 90
+        XCTAssertEqual(heartRate(), 90, "newest row revised, unsaved")
+        rows[0].timestamp = Self.base.addingTimeInterval(500)
+        XCTAssertEqual(heartRate(), 60, "oldest row moved to the top, unsaved")
+        insert(.heartRate, 77, at: 900, into: context)
+        XCTAssertEqual(heartRate(), 77, "unsaved insert")
+        insert(.heartRate, 199, at: 901, source: .mock, into: context)
+        XCTAssertEqual(heartRate(), 77, "unsaved demo insert")
+    }
 }
