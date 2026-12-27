@@ -145,6 +145,152 @@ final class RWfitHistoryPersistenceTests: XCTestCase {
         XCTAssertEqual(RingEventBridge.activityRejection(for: futureEvent, now: now), "timestamp")
     }
 
+    // MARK: a page only touches the rows it matches
+
+    private func midnight(daysAgo: Int) -> Date { TestSupport.day(-daysAgo) }
+
+    private func heartRates(_ context: ModelContext) throws -> [PulseLoop.Measurement] {
+        try context.fetch(FetchDescriptor<PulseLoop.Measurement>(sortBy: [SortDescriptor(\.timestamp), SortDescriptor(\.value)]))
+    }
+
+    /// Duplicates inside a page, out-of-order records and a page crossing midnight all land once, and
+    /// the page the ring re-sends after a dropped connection adds nothing.
+    func testPageSpanningMidnightWithDuplicatesStoresEachSampleOnce() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let midnight = midnight(daysAgo: 1)
+        func sample(_ value: Double, _ offset: TimeInterval) -> RingDecodedEvent {
+            .historyMeasurement(kind: .heartRate, value: value, timestamp: midnight.addingTimeInterval(offset))
+        }
+        let page = [sample(60, 300), sample(61, -300), sample(62, 0), sample(63, 300), sample(64, -0.5), sample(65, -300)]
+        for _ in 0..<2 {
+            try subscriber.saveRWfitHistory(page)
+            let rows = try heartRates(context)
+            XCTAssertEqual(rows.map { $0.timestamp.timeIntervalSince(midnight) }, [-300, -0.5, 0, 300])
+            XCTAssertEqual(rows.map(\.value), [65, 64, 62, 63], "The last record for a timestamp wins")
+        }
+    }
+
+    /// Only a history row of the same kind at the exact timestamp is the same sample.
+    func testRevisedSampleUpdatesOnlyItsOwnStoredRow() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let time = midnight(daysAgo: 1).addingTimeInterval(3600)
+        let (before, after) = (time.addingTimeInterval(-600), time.addingTimeInterval(600))
+        TestSupport.insertMeasurement(kind: .heartRate, value: 50, timestamp: time, source: .history, into: context)
+        TestSupport.insertMeasurement(kind: .heartRate, value: 51, timestamp: time, source: .live, into: context)
+        TestSupport.insertMeasurement(kind: .heartRate, value: 52, timestamp: before, source: .history, into: context)
+        TestSupport.insertMeasurement(kind: .heartRate, value: 53, timestamp: after, source: .mock, into: context)
+        TestSupport.insertMeasurement(kind: .spo2, value: 97, timestamp: time, source: .history, into: context)
+        try subscriber.saveRWfitHistory([
+            .historyMeasurement(kind: .heartRate, value: 70, timestamp: time),
+            .historyMeasurement(kind: .heartRate, value: 71, timestamp: after)
+        ])
+        let rows = try heartRates(context)
+        XCTAssertEqual(rows.map(\.value), [52, 51, 70, 97, 53, 71])
+        XCTAssertEqual(rows.map(\.sourceRaw), ["history", "live", "history", "history", "mock", "history"])
+    }
+
+    /// Live events wait unsaved in the same context while a page is saved; the page must still see them.
+    func testPageMatchesRowsStillWaitingToBeSaved() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let time = midnight(daysAgo: 1).addingTimeInterval(7200)
+        subscriber.persist(.historyMeasurement(kind: .heartRate, value: 60, timestamp: time))
+        subscriber.persist(.sleepTimeline(timestamp: time, stages: Array(repeating: .light, count: 30)))
+        subscriber.persist(.activityUpdate(timestamp: time, steps: 10, distanceMeters: 5, calories: 1))
+        XCTAssertTrue(context.hasChanges)
+        try subscriber.saveRWfitHistory([
+            .historyMeasurement(kind: .heartRate, value: 75, timestamp: time),
+            .sleepTimeline(timestamp: time, stages: Array(repeating: .light, count: 45)),
+            .activityBucket(timestamp: time, steps: 400, distanceMeters: 300)
+        ])
+        XCTAssertEqual(try heartRates(context).map(\.value), [75])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SleepSession>()).map(\.totalMinutes), [45])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SleepStageBlock>()).map(\.durationMinutes), [45])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ActivityDaily>()).map(\.steps), [400])
+    }
+
+    /// A day total sums every bucket stored for that day, not only the ones on the page.
+    func testActivityPageSumsStoredBucketsAndLeavesOtherDaysAlone() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let (older, day) = (midnight(daysAgo: 3), midnight(daysAgo: 2))
+        for (offset, steps) in [(0.0, 100), (3600.0, 200), (7200.0, 400)] {
+            context.insert(ActivityBucketSample(timestamp: day.addingTimeInterval(offset), steps: steps, distanceMeters: 10))
+        }
+        // Stored while the phone was in another time zone, so its day is that zone's midnight.
+        let abroad = ActivityBucketSample(timestamp: day.addingTimeInterval(10_800), steps: 800, distanceMeters: 10)
+        abroad.date = day.addingTimeInterval(-7200)
+        context.insert(abroad)
+        TestSupport.insertActivity(date: older, steps: 5000, distanceMeters: 4000, into: context)
+        try subscriber.saveRWfitHistory([
+            .activityBucket(timestamp: day.addingTimeInterval(3600), steps: 250, distanceMeters: 20),
+            .activityBucket(timestamp: day.addingTimeInterval(10_800), steps: 900, distanceMeters: 30),
+            .activityBucket(timestamp: day.addingTimeInterval(-60), steps: 7, distanceMeters: 5)
+        ])
+        let buckets = try context.fetch(FetchDescriptor<ActivityBucketSample>(sortBy: [SortDescriptor(\.startEpoch)]))
+        XCTAssertEqual(buckets.map(\.steps), [7, 100, 250, 400, 900])
+        let days = try context.fetch(FetchDescriptor<ActivityDaily>(sortBy: [SortDescriptor(\.date)]))
+        XCTAssertEqual(days.map(\.date), [older, day])
+        XCTAssertEqual(days.map(\.steps), [7, 750])
+        XCTAssertEqual(days.map(\.distanceMeters), [5, 40])
+    }
+
+    /// Recovered sleep merges into its own night, including a second timeline for that night in the same
+    /// page, while the nights on either side keep their blocks.
+    func testSleepPageMergesIntoItsOwnNightOnly() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        for daysAgo in 1...3 {
+            let start = midnight(daysAgo: daysAgo).addingTimeInterval(-1800)
+            try subscriber.saveRWfitHistory([.sleepTimeline(timestamp: start, stages: Array(repeating: .deep, count: 60))])
+        }
+        let night = midnight(daysAgo: 2)
+        let page: [RingDecodedEvent] = [
+            .sleepTimeline(timestamp: night, stages: Array(repeating: .rem, count: 60)),
+            .sleepTimeline(timestamp: night.addingTimeInterval(3600), stages: Array(repeating: .light, count: 20))
+        ]
+        for _ in 0..<2 {
+            try subscriber.saveRWfitHistory(page)
+            let sessions = try context.fetch(FetchDescriptor<SleepSession>(sortBy: [SortDescriptor(\.date)]))
+            XCTAssertEqual(sessions.map(\.date), [3, 2, 1].map { midnight(daysAgo: $0) })
+            XCTAssertEqual(sessions.map(\.totalMinutes), [60, 110, 60])
+            let blocks = try context.fetch(FetchDescriptor<SleepStageBlock>(sortBy: [SortDescriptor(\.startAt)]))
+            XCTAssertEqual(blocks.map(\.stage), [.deep, .deep, .rem, .light, .deep])
+            XCTAssertEqual(blocks.map(\.durationMinutes), [60, 30, 60, 20, 60])
+            XCTAssertEqual(blocks.map(\.sessionId), [0, 1, 1, 1, 2].map { sessions[$0].id })
+        }
+    }
+
+    /// A save that fails after every row was changed must leave the stored account exactly as it was, so
+    /// the page still on the ring can be delivered again.
+    func testFailedCommitRestoresStoredRowsAndRetryApplies() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let day = midnight(daysAgo: 2)
+        func page(_ value: Double, _ steps: Int, _ minutes: Int) -> [RingDecodedEvent] {
+            [.historyMeasurement(kind: .heartRate, value: value, timestamp: day),
+             .activityBucket(timestamp: day, steps: steps, distanceMeters: Double(steps)),
+             .sleepTimeline(timestamp: day, stages: Array(repeating: .light, count: minutes))]
+        }
+        func stored() throws -> [Double] {
+            let fresh = ModelContext(context.container)
+            return try fresh.fetch(FetchDescriptor<PulseLoop.Measurement>()).map(\.value)
+                + fresh.fetch(FetchDescriptor<ActivityBucketSample>()).map { Double($0.steps) }
+                + fresh.fetch(FetchDescriptor<ActivityDaily>()).map(\.distanceMeters)
+                + fresh.fetch(FetchDescriptor<SleepSession>()).map { Double($0.totalMinutes) }
+                + fresh.fetch(FetchDescriptor<SleepStageBlock>()).map { Double($0.durationMinutes) }
+        }
+        try subscriber.saveRWfitHistory(page(60, 100, 30))
+        enum StorageFailure: Error { case unavailable }
+        XCTAssertThrowsError(try subscriber.saveRWfitHistory(page(80, 500, 90), commit: { throw StorageFailure.unavailable }))
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(try stored(), [60, 100, 100, 30, 30])
+        try subscriber.saveRWfitHistory(page(80, 500, 90))
+        XCTAssertEqual(try stored(), [80, 500, 500, 90, 90])
+    }
+
     func testSleepJournalSurvivesReloadAndDeduplicatesRetriesPerDevice() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         RWfitHistoryPersistence.journalDirectoryOverride = directory

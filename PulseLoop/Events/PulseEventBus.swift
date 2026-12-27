@@ -193,13 +193,13 @@ final class EventPersistenceSubscriber {
             guard !mapped.isEmpty else { throw RWfitHistoryPersistence.PersistenceError.rejectedRecord }
             return mapped
         }
-        // Existing import helpers intentionally tolerate read errors for live data. Preflight those
-        // tables here so the destructive history path fails closed instead of treating a failed fetch
-        // as an empty database.
-        var measurements = try context.fetch(FetchDescriptor<Measurement>())
-        let activity = try RWfitActivityPersistence(context: context)
-        _ = try context.fetch(FetchDescriptor<SleepSession>())
-        _ = try context.fetch(FetchDescriptor<SleepStageBlock>())
+        // Existing import helpers intentionally tolerate read errors for live data. Preflight every
+        // stored row this page can match here so the destructive history path fails closed instead of
+        // treating a failed fetch as an empty database. This runs on the main thread once per page, so
+        // it loads only the rows at the page's own timestamps, never a whole table.
+        var measurements = try storedHistory(matching: typed)
+        let activity = try RWfitActivityPersistence(context: context, events: typed)
+        for case let .sleepTimeline(timestamp, _) in typed { _ = try storedSleep(startingAt: timestamp) }
         // Commit unrelated live-event writes first. A failed history transaction can then roll
         // back safely without discarding another stream's pending measurements.
         try context.save()
@@ -212,14 +212,13 @@ final class EventPersistenceSubscriber {
             for event in typed {
                 if activity.apply(event) { continue }
                 if case let .historyMeasurement(kind, value, timestamp) = event {
-                    if let row = measurements.first(where: {
-                        $0.kindRaw == kind.rawValue && $0.timestamp == timestamp && $0.sourceRaw == MeasurementSource.history.rawValue
-                    }) {
+                    let key = StoredSampleKey(kind: kind.rawValue, timestamp: timestamp)
+                    if let row = measurements[key] {
                         row.value = value
                     } else {
                         let row = Measurement(kind: kind, value: value, unit: kind.unit, timestamp: timestamp, source: .history)
                         context.insert(row)
-                        measurements.append(row)
+                        measurements[key] = row
                         context.insert(DerivedUpdateRow(kind: "history_measurement", entityType: "measurement",
                                                        entityId: row.id.uuidString))
                         _ = ActivityRecorderService.linkSample(kind: kind, value: value, timestamp: timestamp,
@@ -230,9 +229,8 @@ final class EventPersistenceSubscriber {
                 if case let .sleepTimeline(timestamp, stages) = event {
                     // Inject throwing reads so the shared best-effort sleep helper never performs
                     // a swallowed fetch on the destructive-import path.
-                    let sessions = try context.fetch(FetchDescriptor<SleepSession>())
-                    let blocks = try context.fetch(FetchDescriptor<SleepStageBlock>())
-                    persistSleepTimeline(start: timestamp, stages: stages, sessions: sessions, blocks: blocks)
+                    let stored = try storedSleep(startingAt: timestamp)
+                    persistSleepTimeline(start: timestamp, stages: stages, sessions: stored.sessions, blocks: stored.blocks)
                 } else {
                     applyPersist(event)
                 }
@@ -658,5 +656,59 @@ final class EventPersistenceSubscriber {
         SleepService.reconcileWakingDay(dateKey: dateKey, context: context,
                                         daySessions: sessionsForDay,
                                         dayBlocks: existingDayBlocks + newBlocks)
+    }
+}
+
+/// Bounded reads for `saveRWfitHistory`. They throw: the ring erases a page once it is saved, so a
+/// failed read must stop the save rather than pass for "nothing stored here".
+private extension EventPersistenceSubscriber {
+    /// Exact identity of a stored history sample. Unlike `HistoryKey` it keeps sub-second precision.
+    struct StoredSampleKey: Hashable {
+        let kind: String
+        let timestamp: Date
+    }
+
+    /// The stored history samples `events` could update: one indexed (kind, timestamp) range per kind.
+    func storedHistory(matching events: [PulseEvent]) throws -> [StoredSampleKey: Measurement] {
+        var windows: [String: ClosedRange<Date>] = [:]
+        for case let .historyMeasurement(kind, _, timestamp) in events {
+            let window = windows[kind.rawValue] ?? timestamp...timestamp
+            windows[kind.rawValue] = min(window.lowerBound, timestamp)...max(window.upperBound, timestamp)
+        }
+        let sourceRaw = MeasurementSource.history.rawValue
+        var stored: [StoredSampleKey: Measurement] = [:]
+        for (kindRaw, window) in windows {
+            let start = window.lowerBound
+            let end = window.upperBound
+            let rows = try context.fetch(FetchDescriptor<Measurement>(predicate: #Predicate {
+                $0.kindRaw == kindRaw && $0.timestamp >= start && $0.timestamp <= end && $0.sourceRaw == sourceRaw
+            }))
+            for row in rows {
+                let key = StoredSampleKey(kind: kindRaw, timestamp: row.timestamp)
+                // An older store can hold the same sample twice; keep updating the first copy.
+                if stored[key] == nil { stored[key] = row }
+            }
+        }
+        return stored
+    }
+
+    /// Everything `persistSleepTimeline` looks at for a timeline starting at `start`: the sessions on
+    /// its waking day and their blocks.
+    func storedSleep(startingAt start: Date) throws -> (sessions: [SleepSession], blocks: [SleepStageBlock]) {
+        let calendar = Calendar.current
+        let wakingDay = calendar.wakingDay(forSleepStart: start)
+        // The calendar's own day interval, because a day is not 24 hours across a clock change.
+        let day = calendar.dateInterval(of: .day, for: wakingDay) ?? DateInterval(start: wakingDay, duration: 86_400)
+        let dayStart = day.start
+        let dayEnd = day.end
+        let sessions = try context.fetch(FetchDescriptor<SleepSession>(predicate: #Predicate {
+            $0.date >= dayStart && $0.date < dayEnd
+        }))
+        let sessionIds = sessions.map(\.id)
+        guard !sessionIds.isEmpty else { return (sessions, []) }
+        let blocks = try context.fetch(FetchDescriptor<SleepStageBlock>(predicate: #Predicate {
+            sessionIds.contains($0.sessionId)
+        }))
+        return (sessions, blocks)
     }
 }
