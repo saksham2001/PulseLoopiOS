@@ -1,5 +1,6 @@
-import XCTest
+import SQLite3
 import SwiftData
+import XCTest
 @testable import PulseLoop
 
 @MainActor
@@ -289,6 +290,43 @@ final class RWfitHistoryPersistenceTests: XCTestCase {
         XCTAssertEqual(try stored(), [60, 100, 100, 30, 30])
         try subscriber.saveRWfitHistory(page(80, 500, 90))
         XCTAssertEqual(try stored(), [80, 500, 500, 90, 90])
+    }
+
+    /// The database itself refuses the save, which only a store on disk can do: hide the audit table, so
+    /// the preflight reads succeed and the final commit fails. Whatever is saved between the failure and
+    /// the second delivery, the page must end up on disk, because success erases it from the ring.
+    func testPageRedeliveredAfterDatabaseRefusedSaveIsStored() throws {
+        let page: [RingDecodedEvent] = (0..<5).map {
+            .historyMeasurement(kind: .heartRate, value: 66, timestamp: midnight(daysAgo: 1).addingTimeInterval(Double($0) * 300))
+        }
+        for savesEmptyPageBetween in [false, true] {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+            let url = directory.appendingPathComponent("default.store")
+            let schema = try ModelContainerFactory.make(inMemory: true).schema
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let context = ModelContext(container)
+            let subscriber = EventPersistenceSubscriber(context: context)
+            TestSupport.insertMeasurement(kind: .spo2, value: 97, timestamp: midnight(daysAgo: 1), source: .history, into: context)
+
+            try execute("ALTER TABLE ZDERIVEDUPDATEROW RENAME TO HIDDEN", on: url)
+            XCTAssertThrowsError(try subscriber.saveRWfitHistory(page))
+            try execute("ALTER TABLE HIDDEN RENAME TO ZDERIVEDUPDATEROW", on: url)
+            if savesEmptyPageBetween { try subscriber.saveRWfitHistory([]) }
+
+            try subscriber.saveRWfitHistory(page)
+            let stored = try ModelContext(container).fetch(FetchDescriptor<PulseLoop.Measurement>())
+            XCTAssertEqual(stored.filter { $0.kind == .heartRate }.count, 5)
+        }
+    }
+
+    private func execute(_ sql: String, on url: URL) throws {
+        var database: OpaquePointer?
+        defer { sqlite3_close(database) }
+        XCTAssertEqual(sqlite3_open(url.path, &database), SQLITE_OK)
+        sqlite3_busy_timeout(database, 2000)
+        XCTAssertEqual(sqlite3_exec(database, sql, nil, nil, nil), SQLITE_OK, sql)
     }
 
     func testSleepJournalSurvivesReloadAndDeduplicatesRetriesPerDevice() throws {

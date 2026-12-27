@@ -193,6 +193,10 @@ final class EventPersistenceSubscriber {
             guard !mapped.isEmpty else { throw RWfitHistoryPersistence.PersistenceError.rejectedRecord }
             return mapped
         }
+        // On iOS 18 the first fetch after a failed save and rollback still returns the rows that were
+        // rolled back. A page delivered again would match them, report success without storing anything
+        // and be erased, so spend that fetch on a table whose rows a page never matches.
+        _ = try context.fetch(FetchDescriptor<Device>())
         // Existing import helpers intentionally tolerate read errors for live data. Preflight every
         // stored row this page can match here so the destructive history path fails closed instead of
         // treating a failed fetch as an empty database. This runs on the main thread once per page, so
