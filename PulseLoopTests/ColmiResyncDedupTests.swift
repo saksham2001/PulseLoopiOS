@@ -54,6 +54,55 @@ final class ColmiResyncDedupTests: XCTestCase {
         }
     }
 
+    /// The check only looks at whole minutes, so every slot the decoder can produce has to be on one: every
+    /// zone iOS knows (30 and 45 minute offsets included), on an ordinary day and around each clock change.
+    func testEverySlotIsOnAWholeMinuteInEveryZone() throws {
+        let start = Date(timeIntervalSince1970: 1_767_225_600)   // 2026-01-01
+        // Temperature decodes against today, so it is one frame: eight days of 24 hourly pairs, oldest first.
+        let temperatures = (0...7).reversed().flatMap { [UInt8($0), 0x1e] + [UInt8](repeating: 150, count: 48) }
+        let length = UInt16(temperatures.count)
+        let temperatureFrame = Data([ColmiCommandID.bigDataV2, ColmiCommandID.bigDataTemperature,
+                                     UInt8(length & 0xff), UInt8(length >> 8), 0, 0] + temperatures)
+        var offsets: Set<Int> = [], transitions = 0
+
+        for identifier in TimeZone.knownTimeZoneIdentifiers {
+            let zone = try XCTUnwrap(TimeZone(identifier: identifier))
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            var instants = [start]
+            var next = zone.nextDaylightSavingTimeTransition(after: start)
+            while let change = next, instants.count < 7 {
+                instants += [-86_400, 0, 86_400].map { change.addingTimeInterval($0) }
+                transitions += 1
+                next = zone.nextDaylightSavingTimeTransition(after: change)
+            }
+            offsets.formUnion(instants.map { zone.secondsFromGMT(for: $0) / 60 % 60 })
+
+            var events = ColmiDecoder().decodeBigData(temperatureFrame, calendar: calendar)
+            XCTAssertEqual(events.count, 8 * 48, identifier)
+            for day in instants.map({ calendar.startOfDay(for: $0) }) {
+                for opcode in [ColmiCommandID.syncStress, ColmiCommandID.syncHRV] {
+                    for page in UInt8(1)...4 {
+                        events += ColmiDecoder().decodeHistory(
+                            frame(opcode, page: page, [UInt8](repeating: 40, count: 13)), day: day, calendar: calendar
+                        )
+                    }
+                }
+            }
+            let offMinute = events.filter { event in
+                switch event {
+                case let .stressSample(_, time), let .hrvSample(_, time), let .temperatureSample(_, time):
+                    return time.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) != 0
+                default:
+                    return true
+                }
+            }
+            XCTAssertTrue(offMinute.isEmpty, "\(identifier): \(offMinute.prefix(2))")
+        }
+        XCTAssertTrue(offsets.isSuperset(of: [0, 30, 45]), "zones covered: \(offsets)")
+        XCTAssertGreaterThan(transitions, 100)
+    }
+
     /// The ring averages the current half hour as it goes, so a resent slot can carry a newer value. It must
     /// win whether the first copy is still unsaved, already saved, or from before a relaunch.
     func testRevisedSlotTakesTheNewValue() throws {
@@ -113,6 +162,32 @@ final class ColmiResyncDedupTests: XCTestCase {
         XCTAssertEqual(try rows(.hrv, context).map(\.value).sorted(), [45, 60])
         XCTAssertEqual(try rows(.stress, context).map(\.value), [30])
         XCTAssertEqual(try rows(.temperature, context).map(\.value), [35.5])
+    }
+
+    /// A live reading that happens to fall on a whole minute is looked up, and still only ever touches a row
+    /// with its own kind, time and source.
+    func testLiveReadingOnAWholeMinuteOnlyMeetsItsOwnRow() throws {
+        let context = try TestSupport.makeContext()
+        let subscriber = EventPersistenceSubscriber(context: context)
+        let minute = Date(timeIntervalSince1970: 1_780_000_200)
+        for (kind, value, offset, source) in [
+            (MeasurementKind.hrv, 11.0, -60.0, MeasurementSource.colmi), (.hrv, 12.0, 60.0, .colmi),
+            (.hrv, 13.0, 0.001, .colmi), (.hrv, 14.0, 0.0, .history), (.hrv, 15.0, 0.0, .live), (.stress, 16.0, 0.0, .colmi)
+        ] {
+            context.insert(PulseLoop.Measurement(
+                kind: kind, value: value, unit: kind.unit, timestamp: minute.addingTimeInterval(offset), source: source
+            ))
+        }
+        try context.save()
+
+        subscriber.persist(.hrvSample(value: 50, timestamp: minute))
+        subscriber.flush()
+        XCTAssertEqual(try rows(.hrv, context).map(\.value).sorted(), [11, 12, 13, 14, 15, 50], "stored as a new row")
+
+        subscriber.persist(.hrvSample(value: 51, timestamp: minute))
+        subscriber.flush()
+        XCTAssertEqual(try rows(.hrv, context).map(\.value).sorted(), [11, 12, 13, 14, 15, 51], "only its own row changed")
+        XCTAssertEqual(try rows(.stress, context).map(\.value), [16])
     }
 
     /// Copies an older version stored stay where they are; the newest one, which readers show, is kept current.
