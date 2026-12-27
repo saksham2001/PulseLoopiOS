@@ -146,8 +146,8 @@ final class ColmiSyncEngine: RingSyncEngine {
     }
 
     /// Periodic re-sync while connected (the coordinator's 30-min staleness kick). The ring has no
-    /// cursor — a re-run dumps everything it holds — but persistence upserts on (kind, timestamp) and
-    /// `startHistorySync` resets the activity days it re-sums, so repeating is safe. Guarded so a kick
+    /// cursor — a re-run dumps everything it holds — but persistence upserts history samples and log slots
+    /// on (kind, timestamp, source) and step buckets on timestamp, so repeating is safe. Guarded so a kick
     /// can never cut a run already in flight short.
     func syncHistory() {
         guard stage == .idle || stage == .done else { return }

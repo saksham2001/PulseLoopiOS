@@ -482,9 +482,11 @@ final class EventPersistenceSubscriber {
     ///
     /// History rows are **upserted** on `(kind, timestamp)`: a ring replays the same log every time we
     /// re-request a day, and the epochs it stamps are deterministic, so an exact-timestamp match is a
-    /// valid identity. Live samples keep append semantics (two readings a second apart are two events).
+    /// valid identity. Colmi's half-hour log slots are upserted the same way (see `isResentSlot`). Live
+    /// samples keep append semantics (two readings a second apart are two events).
     private func persistMeasurement(kind: MeasurementKind, value: Double, timestamp: Date, source: MeasurementSource, kindLabel: String) {
         if source == .history, isDuplicateHistory(kind: kind, value: value, timestamp: timestamp) { return }
+        if source == .colmi, isResentSlot(kind: kind, value: value, timestamp: timestamp) { return }
         let row = Measurement(kind: kind, value: value, unit: kind.unit, timestamp: timestamp, source: source)
         context.insert(row)
         context.insert(DerivedUpdateRow(kind: kindLabel, entityType: "measurement", entityId: row.id.uuidString))
@@ -501,8 +503,7 @@ final class EventPersistenceSubscriber {
 
     /// True when this history sample is already stored (updating the existing row's value in place).
     /// Two tiers: an in-process key set keeps the hot sync path off the database entirely, and a single
-    /// indexed fetch catches re-syncs across launches. `context.insert` is not visible to `fetch` until
-    /// the batched save lands, which is exactly why the in-memory tier is needed.
+    /// indexed fetch catches re-syncs across launches.
     private func isDuplicateHistory(kind: MeasurementKind, value: Double, timestamp: Date) -> Bool {
         let key = HistoryKey(kind: kind.rawValue, epoch: Int(timestamp.timeIntervalSince1970))
         if seenHistoryKeys.contains(key) { return true }
@@ -518,6 +519,28 @@ final class EventPersistenceSubscriber {
         // Same slot, possibly refined value (the ring can revise an averaged block). Update in place;
         // no new audit/link row, because nothing new happened.
         existing.value = value
+        return true
+    }
+
+    /// True when this Colmi log slot is already stored (updating the stored row if the ring revised it).
+    /// The ring resends days of stress, HRV and temperature on every sync, as the same events and source
+    /// other families use for live readings. Slots fall on a whole minute, while a live reading carries the
+    /// instant it was taken, so anything off the minute is stored without a lookup.
+    ///
+    /// No in-memory tier: `fetch` sees this context's unsaved inserts, and a set of seen keys would hide a
+    /// revised value when a dropped sync restarts before its "done".
+    private func isResentSlot(kind: MeasurementKind, value: Double, timestamp: Date) -> Bool {
+        guard timestamp.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) == 0 else { return false }
+        let kindRaw = kind.rawValue
+        let sourceRaw = MeasurementSource.colmi.rawValue
+        // Stores written before this check hold many copies of a slot; readers show the newest.
+        var descriptor = FetchDescriptor<Measurement>(
+            predicate: #Predicate { $0.kindRaw == kindRaw && $0.timestamp == timestamp && $0.sourceRaw == sourceRaw },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let existing = (try? context.fetch(descriptor))?.first else { return false }
+        if existing.value != value { existing.value = value }
         return true
     }
 
