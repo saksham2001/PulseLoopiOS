@@ -214,6 +214,30 @@ enum ActivityRepository {
     }
     
     @MainActor
+    static func session(id: UUID, context: ModelContext) -> ActivitySession? {
+        var descriptor = FetchDescriptor<ActivitySession>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
+    /// Sessions a sample may still attach to, newest first: every one that is not finished or
+    /// cancelled (an unknown stored status reads as `.recording`), plus those finished after `cutoff`.
+    /// `linkSample` asks this for every stored measurement, so it must not load the workout history.
+    @MainActor
+    static func linkableSessions(finishedAfter cutoff: Date, context: ModelContext) -> [ActivitySession] {
+        let finished = ActivitySessionStatus.finished.rawValue
+        let cancelled = ActivitySessionStatus.cancelled.rawValue
+        let never = Date.distantPast
+        let descriptor = FetchDescriptor<ActivitySession>(
+            predicate: #Predicate {
+                $0.statusRaw != cancelled && ($0.statusRaw != finished || ($0.endedAt ?? never) > cutoff)
+            },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    @MainActor
     static func samples(sessionId: UUID, context: ModelContext) -> [ActivitySample] {
         let descriptor = FetchDescriptor<ActivitySample>(
             predicate: #Predicate { $0.sessionId == sessionId },
@@ -259,6 +283,30 @@ enum ActivityRepository {
         }
         descriptor.fetchLimit = 1
         return try? context.fetch(descriptor).first
+    }
+
+    /// Whether a new sample adds nothing to the session: its measurement is already linked or, when
+    /// `gap` is given, the session has a reading of `kind` in it from anything but the ring's own log.
+    /// One query for both, because each one scans the table (no index leads to a session's samples).
+    @MainActor
+    static func isCovered(sessionId: UUID, measurementId: UUID?, kind: String, gap: ClosedRange<Date>?, context: ModelContext) -> Bool {
+        let measurement = measurementId ?? UUID()   // a sample without one matches no row
+        var descriptor: FetchDescriptor<ActivitySample>
+        if let gap {
+            let start = gap.lowerBound
+            let end = gap.upperBound
+            let history = MeasurementSource.history.rawValue
+            descriptor = FetchDescriptor<ActivitySample>(predicate: #Predicate {
+                $0.sessionId == sessionId && ($0.measurementId == measurement
+                    || ($0.kind == kind && $0.source != history && $0.timestamp >= start && $0.timestamp <= end))
+            })
+        } else {
+            descriptor = FetchDescriptor<ActivitySample>(predicate: #Predicate {
+                $0.sessionId == sessionId && $0.measurementId == measurement
+            })
+        }
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor).first) != nil
     }
 }
 

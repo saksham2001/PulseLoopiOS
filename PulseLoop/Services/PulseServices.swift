@@ -1178,7 +1178,9 @@ enum ActivityRecorderService {
         confidence: DecodeConfidence,
         context: ModelContext
     ) -> ActivitySample? {
-        let sessions = ActivityRepository.sessions(context: context)
+        let sessions = ActivityRepository.linkableSessions(
+            finishedAfter: Date().addingTimeInterval(-backfillLinkWindowSeconds), context: context
+        )
         let active = sessions.first { session in
             (session.status == .recording || session.status == .paused) && timestamp >= session.startedAt && timestamp <= Date()
         }
@@ -1190,18 +1192,12 @@ enum ActivityRecorderService {
                 && timestamp >= session.startedAt && timestamp <= ended
         }
         guard let target else { return nil }
-        let existing = ActivityRepository.samples(sessionId: target.id, context: context)
-        if let measurementId, existing.contains(where: { $0.measurementId == measurementId }) {
-            return nil
-        }
         // Gap-fill rule: ring-log samples only fill stretches the live stream missed.
-        if source == .history, existing.contains(where: {
-            $0.kind == kind.rawValue
-                && $0.source != MeasurementSource.history.rawValue
-                && abs($0.timestamp.timeIntervalSince(timestamp)) <= historyDedupeSeconds
-        }) {
-            return nil
-        }
+        let gap = timestamp.addingTimeInterval(-historyDedupeSeconds)...timestamp.addingTimeInterval(historyDedupeSeconds)
+        guard !ActivityRepository.isCovered(
+            sessionId: target.id, measurementId: measurementId, kind: kind.rawValue,
+            gap: source == .history ? gap : nil, context: context
+        ) else { return nil }
         let sample = ActivitySample(
             sessionId: target.id,
             measurementId: measurementId,
