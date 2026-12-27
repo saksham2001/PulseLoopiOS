@@ -176,6 +176,9 @@ struct DeviceHeroCard: View {
                     }
                     .fixedSize(horizontal: true, vertical: true)
                 }
+                // Reserve the art's intrinsic height while the sync label changes.
+                .frame(minHeight: 72, alignment: .top)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -203,6 +206,8 @@ struct DeviceHeroCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
+        // Inside the glass, so the card is never drawn shorter than its content.
+        .fixedSize(horizontal: false, vertical: true)
         // Liquid glass hero card. The container lets the card glass and the inner
         // Connect-pill glass coexist as one managed group (glass can't sample glass,
         // so a bare nested glass would render flat).
