@@ -193,6 +193,70 @@ final class DataArchiveTests: XCTestCase {
         XCTAssertEqual(count(PulseLoop.Measurement.self, context), before)
     }
 
+    // MARK: - Dates
+
+    /// What the archive decoder must agree with for every string, to the last bit.
+    private struct ReferenceDates {
+        private let fractional = ISO8601DateFormatter()
+        private let plain = ISO8601DateFormatter()
+        init() {
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            plain.formatOptions = [.withInternetDateTime]
+        }
+        func date(_ string: String) -> Date? { fractional.date(from: string) ?? plain.date(from: string) }
+        func string(_ date: Date) -> String { fractional.string(from: date) }
+    }
+
+    private func decodedDate(_ string: String) throws -> Date? {
+        let json = try JSONEncoder().encode([string])
+        return try? ArchiveCoding.makeDecoder().decode([Date].self, from: json).first
+    }
+
+    private func assertDecodesLikeFormatters(
+        _ strings: [String], _ reference: ReferenceDates, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        for string in strings {
+            XCTAssertEqual(
+                try decodedDate(string)?.timeIntervalSinceReferenceDate.bitPattern,
+                reference.date(string)?.timeIntervalSinceReferenceDate.bitPattern,
+                string.debugDescription, file: file, line: line
+            )
+        }
+    }
+
+    func testDateDecodingMatchesFormattersOnEveryDayAndMillisecond() throws {
+        let reference = ReferenceDates()
+        // Every day number 0...32 of every month, so month ends, 29 February and impossible days are all
+        // covered, in the years around each boundary of the arithmetic path.
+        for year in [1899, 1900, 1969, 1970, 1972, 2000, 2023, 2024, 2026, 2099, 2100, 2101] {
+            for month in 0...13 {
+                try assertDecodesLikeFormatters((0...32).map { day in
+                    let clock = String(format: "%02d:%02d:%02d.%03d", day % 24, month * 4, day, (day * 31 + month) % 1000)
+                    return String(format: "%04d-%02d-%02d", year, month, day) + "T\(clock)Z"
+                }, reference)
+            }
+        }
+        try assertDecodesLikeFormatters((0...999).map { String(format: "2026-12-27T23:59:59.%03dZ", $0) }, reference)
+        // The exporter's own output, spread over 1970–2099 by a step that shares no factor with a day.
+        try assertDecodesLikeFormatters(stride(from: 0.0, to: 4_102_444_800.0, by: 1_999_993.037).map {
+            reference.string(Date(timeIntervalSince1970: $0))
+        }, reference)
+    }
+
+    func testDateDecodingMatchesFormattersOnOtherShapes() throws {
+        try assertDecodesLikeFormatters([
+            "2026-12-31T23:59:60.000Z", "2026-12-31T24:00:00.000Z", "2026-12-31T23:60:00.000Z", "2026-12-31T23:59:61.000Z",
+            "1969-12-31T23:59:59.999Z", "0001-01-01T00:00:00.000Z", "4001-01-01T00:00:00.000Z", "9999-12-31T23:59:59.999Z",
+            "2026-01-01T00:00:00.123+05:30", "2026-01-01T00:00:00.123-0800", "2026-01-01T00:00:00+00:00",
+            "2026-01-01T00:00:00Z", "2026-01-01T00:00:00.1Z", "2026-01-01T00:00:00.12Z", "2026-01-01T00:00:00.123456Z",
+            "2026-01-01T00:00:00.Z", "2026-01-01T00:00:00,123Z", "2026-01-01t00:00:00.123Z", "2026-01-01T00:00:00.123z",
+            "2026-01-01 00:00:00.123Z", " 2026-01-01T00:00:00.123Z", "2026-01-01T00:00:00.123Z ", "2026-01-01T00:00:00.123Zx",
+            "٢٠٢٦-01-01T00:00:00.123Z", "２026-01-01T00:00:00.123Z", "2026-01-01T00:00:00.12٣Z", "2026-1-01T00:00:00.123Z",
+            "+026-01-01T00:00:00.123Z", "-026-01-01T00:00:00.123Z", "2026-01-01T00:00:00.-12Z", "2026/01/01T00:00:00.123Z",
+            "2026-01-01T00-00-00.123Z", "20260101T000000.123Z", "2026-01-01", "", "Z", "garbage", "nnnn-nn-nnTnn:nn:nn.nnnZ"
+        ], ReferenceDates())
+    }
+
     // MARK: - Settings blobs
 
     func testSettingsBlobsRoundTrip() async throws {
