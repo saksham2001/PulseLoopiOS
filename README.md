@@ -245,6 +245,9 @@ Thanks to everyone who's contributed to the iOS app 💜
     <td align="center"><a href="https://github.com/hoveeman"><img src="https://avatars.githubusercontent.com/u/18269595?v=4&s=100" width="80" height="80" alt="@hoveeman" style="border-radius:50%" /><br /><sub>@hoveeman</sub></a></td>
     <td align="center"><a href="https://github.com/foureight84"><img src="https://avatars.githubusercontent.com/u/1146028?v=4&s=100" width="80" height="80" alt="@foureight84" style="border-radius:50%" /><br /><sub>@foureight84</sub></a></td>
     <td align="center"><a href="https://github.com/radxp"><img src="https://avatars.githubusercontent.com/u/207566977?v=4&s=100" width="80" height="80" alt="@radxp" style="border-radius:50%" /><br /><sub>@radxp</sub></a></td>
+    <td align="center"><a href="https://github.com/qingyun7"><img src="https://avatars.githubusercontent.com/u/156100105?v=4&s=100" width="80" height="80" alt="@qingyun7" style="border-radius:50%" /><br /><sub>@qingyun7</sub></a></td>
+  </tr>
+  <tr>
     <td align="center"><a href="https://github.com/ak710"><img src="https://avatars.githubusercontent.com/u/35409857?v=4&s=100" width="80" height="80" alt="@ak710" style="border-radius:50%" /><br /><sub>@ak710</sub></a></td>
   </tr>
 </table>
