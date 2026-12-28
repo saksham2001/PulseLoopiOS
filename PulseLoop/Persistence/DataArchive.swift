@@ -108,12 +108,48 @@ nonisolated enum ArchiveCoding {
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let string = try container.decode(String.self)
-            if let date = isoFractional.date(from: string) ?? isoPlain.date(from: string) {
+            if let date = exportedDate(string) ?? isoFractional.date(from: string) ?? isoPlain.date(from: string) {
                 return date
             }
             throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unrecognized date: \(string)")
         }
         return decoder
+    }
+
+    /// Reads the one shape `makeEncoder` writes, `YYYY-MM-DDTHH:MM:SS.mmmZ`, by arithmetic: a restore
+    /// decodes hundreds of thousands of dates and the formatter was most of its decode time. nil means
+    /// "not plainly that shape", never "invalid" — the formatters still decide every other string.
+    private static func exportedDate(_ string: String) -> Date? {
+        var text = string
+        return text.withUTF8 { bytes -> Date? in
+            func number(_ start: Int, _ count: Int) -> Int? {
+                var value = 0
+                for byte in bytes[start..<(start + count)] {
+                    guard byte >= UInt8(ascii: "0"), byte <= UInt8(ascii: "9") else { return nil }
+                    value = value * 10 + Int(byte - UInt8(ascii: "0"))
+                }
+                return value
+            }
+            guard bytes.count == 24,
+                  bytes[4] == UInt8(ascii: "-"), bytes[7] == UInt8(ascii: "-"), bytes[10] == UInt8(ascii: "T"),
+                  bytes[13] == UInt8(ascii: ":"), bytes[16] == UInt8(ascii: ":"),
+                  bytes[19] == UInt8(ascii: "."), bytes[23] == UInt8(ascii: "Z"),
+                  let year = number(0, 4), let month = number(5, 2), let day = number(8, 2),
+                  let hour = number(11, 2), let minute = number(14, 2), let second = number(17, 2),
+                  let millisecond = number(20, 3),
+                  // Within these years every fourth is a leap year, with no century exception.
+                  (1970...2099).contains(year), (1...12).contains(month), hour < 24, minute < 60, second < 60
+            else { return nil }
+            let isLeap = year % 4 == 0
+            let daysBefore = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]
+            let monthLength = daysBefore[month] - daysBefore[month - 1] + (isLeap && month == 2 ? 1 : 0)
+            guard day >= 1, day <= monthLength else { return nil }
+            let yearDays = (year - 1970) * 365 + (year - 1969) / 4
+            let days = yearDays + daysBefore[month - 1] + (isLeap && month > 2 ? 1 : 0) + day - 1
+            let seconds = ((days * 24 + hour) * 60 + minute) * 60 + second
+            // One division of a whole number of milliseconds, as the formatter does, or the last bit differs.
+            return Date(timeIntervalSince1970: Double(seconds * 1000 + millisecond) / 1000.0)
+        }
     }
 }
 
