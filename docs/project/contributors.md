@@ -21,6 +21,7 @@ generated automatically from both repositories.
   </tr>
   <tr>
     <td align="center"><a href="https://github.com/radxp"><img src="https://avatars.githubusercontent.com/u/207566977?v=4&s=100" width="80" height="80" alt="@radxp" style="border-radius:50%" /><br /><sub>@radxp</sub></a></td>
+    <td align="center"><a href="https://github.com/qingyun7"><img src="https://avatars.githubusercontent.com/u/156100105?v=4&s=100" width="80" height="80" alt="@qingyun7" style="border-radius:50%" /><br /><sub>@qingyun7</sub></a></td>
     <td align="center"><a href="https://github.com/ak710"><img src="https://avatars.githubusercontent.com/u/35409857?v=4&s=100" width="80" height="80" alt="@ak710" style="border-radius:50%" /><br /><sub>@ak710</sub></a></td>
     <td align="center"><a href="https://github.com/robisaks"><img src="https://avatars.githubusercontent.com/u/87010?v=4&s=100" width="80" height="80" alt="@robisaks" style="border-radius:50%" /><br /><sub>@robisaks</sub></a></td>
   </tr>
