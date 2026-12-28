@@ -21,15 +21,27 @@ final class WidgetSnapshotPublisher {
 
     private let modelContext: ModelContext
     private var debounceTask: Task<Void, Never>?
-    /// Hash of the last snapshot's content (excluding `generatedAt`), so an unchanged rebuild skips
-    /// the file write and — more importantly — the budget-limited timeline reload.
-    private var lastContentHash: Int?
+    /// The last written snapshot's JSON (excluding `generatedAt`), so an unchanged rebuild skips the
+    /// file write and — more importantly — the budget-limited timeline reload. The bytes rather than
+    /// their `hashValue`, which on iOS 18 and 26 covers only the first 80 and misses most changes.
+    private var lastContent: Data?
+
+    /// Whether the widgets still need a reload for `lastContent`. WidgetKit may hold back one that was
+    /// `requested` from the background, so the next foreground publish repeats it even if unchanged.
+    private enum ReloadState { case needed, requested, done }
+    private var reloadState = ReloadState.needed
 
     private static let debounceSeconds: Double = 2
     private static let backgroundReloadMinInterval: TimeInterval = 20 * 60
     /// Chart payloads carry at most this many points — plenty for a 56 pt-tall axis-less widget
     /// chart, and it keeps the snapshot file small enough to decode in the extension instantly.
     private static let maxChartPoints = 48
+
+    // Swapped in tests: their unsigned host has no app-group container and never leaves the foreground.
+    var fileURL: @MainActor () -> URL? = { PulseWidgetStore.fileURL }
+    var defaults = UserDefaults(suiteName: PulseWidgetStore.suite)
+    var isForeground: @MainActor () -> Bool = { UIApplication.shared.applicationState != .background }
+    var reloadWidgets: @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
 
     init(context: ModelContext) {
         self.modelContext = context
@@ -60,43 +72,47 @@ final class WidgetSnapshotPublisher {
     }
 
     func publish(reason: Reason) {
-        guard let url = PulseWidgetStore.fileURL else { return }
+        guard let url = fileURL() else { return }
         var snapshot = buildSnapshot()
 
         // Content comparison with a fixed timestamp: an unchanged snapshot skips write + reload
-        // (keeping the honest "as of" time of the data it still shows).
+        // (keeping the honest "as of" time of the data it still shows). Without sorted keys, equal
+        // snapshots encode in a different order every time.
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.outputFormatting = .sortedKeys
         let stamp = snapshot.generatedAt
         snapshot.generatedAt = .distantPast
         guard let comparable = try? encoder.encode(snapshot) else { return }
-        let hash = comparable.hashValue
-        guard hash != lastContentHash else { return }
-        snapshot.generatedAt = stamp
-
-        guard let data = try? encoder.encode(snapshot) else { return }
-        do {
-            try data.write(to: url, options: .atomic)
-        } catch {
-            return
+        if comparable != lastContent {
+            snapshot.generatedAt = stamp
+            guard let data = try? encoder.encode(snapshot) else { return }
+            do {
+                try data.write(to: url, options: .atomic)
+            } catch {
+                return
+            }
+            lastContent = comparable
+            reloadState = .needed
         }
-        lastContentHash = hash
         reloadTimelines(reason: reason)
     }
 
     /// Foreground reloads are free; background data-change reloads (BLE sync while suspended) are
-    /// throttled so a chatty ring can't burn the ~40–70/day system refresh budget.
+    /// throttled so a chatty ring can't burn the ~40–70/day system refresh budget. A throttled reload
+    /// stays `needed`, so a later publish sends it even if nothing has changed since.
     private func reloadTimelines(reason: Reason) {
-        let foreground = UIApplication.shared.applicationState != .background
+        let foreground = isForeground()
+        guard reloadState == .needed || (reloadState == .requested && foreground) else { return }
         if reason == .dataChange && !foreground {
-            let defaults = UserDefaults(suiteName: PulseWidgetStore.suite)
             if let last = defaults?.object(forKey: PulseWidgetStore.lastBackgroundReloadKey) as? Date,
                Date().timeIntervalSince(last) < Self.backgroundReloadMinInterval {
                 return
             }
             defaults?.set(Date(), forKey: PulseWidgetStore.lastBackgroundReloadKey)
         }
-        WidgetCenter.shared.reloadAllTimelines()
+        reloadWidgets()
+        reloadState = foreground ? .done : .requested
     }
 
     // MARK: - Snapshot assembly
