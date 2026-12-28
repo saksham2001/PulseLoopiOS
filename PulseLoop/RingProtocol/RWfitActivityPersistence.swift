@@ -9,14 +9,43 @@ import SwiftData
 final class RWfitActivityPersistence {
     nonisolated deinit {}
     private let context: ModelContext
-    private var days: [ActivityDaily]
-    private var buckets: [ActivityBucketSample]
+    private var days: [Date: ActivityDaily] = [:]
+    private var bucketsByEpoch: [Int: ActivityBucketSample] = [:]
+    /// Keyed by the bucket's stored `date`, which is what a day's total sums over.
+    private var bucketsByDay: [Date: [ActivityBucketSample]] = [:]
     private(set) var touchedDays: Set<Date> = []
 
-    init(context: ModelContext) throws {
+    /// Loads only what `events` can touch: the day rows they fall on, every bucket already stored for
+    /// those days (a day total sums them all), and any bucket they replace.
+    init(context: ModelContext, events: [PulseEvent]) throws {
         self.context = context
-        days = try context.fetch(FetchDescriptor<ActivityDaily>())
-        buckets = try context.fetch(FetchDescriptor<ActivityBucketSample>())
+        var dates: Set<Date> = []
+        var epochs: Set<Int> = []
+        for event in events {
+            switch event {
+            case let .activityUpdate(timestamp, _, _, _):
+                dates.insert(Calendar.current.startOfDay(for: timestamp))
+            case let .activityBucket(timestamp, _, _):
+                dates.insert(Calendar.current.startOfDay(for: timestamp))
+                epochs.insert(Int(timestamp.timeIntervalSince1970))
+            default:
+                break
+            }
+        }
+        guard !dates.isEmpty else { return }
+        let touchedDates = Array(dates)
+        let touchedEpochs = Array(epochs)
+        let storedDays = try context.fetch(FetchDescriptor<ActivityDaily>(predicate: #Predicate {
+            touchedDates.contains($0.date)
+        }))
+        // `date` is not unique; keep using the first row stored for a day.
+        for row in storedDays where days[row.date] == nil { days[row.date] = row }
+        // A replaced bucket is matched by epoch as well, because one stored in another time zone
+        // carries that zone's midnight as its `date`.
+        let storedBuckets = try context.fetch(FetchDescriptor<ActivityBucketSample>(predicate: #Predicate {
+            touchedDates.contains($0.date) || touchedEpochs.contains($0.startEpoch)
+        }))
+        for bucket in storedBuckets { index(bucket) }
     }
 
     func apply(_ event: PulseEvent) -> Bool {
@@ -31,17 +60,17 @@ final class RWfitActivityPersistence {
             return true
         case let .activityBucket(timestamp, steps, distanceMeters):
             let epoch = Int(timestamp.timeIntervalSince1970)
-            if let bucket = buckets.first(where: { $0.startEpoch == epoch }) {
+            if let bucket = bucketsByEpoch[epoch] {
                 bucket.steps = steps
                 bucket.distanceMeters = distanceMeters
                 bucket.updatedAt = Date()
             } else {
                 let bucket = ActivityBucketSample(timestamp: timestamp, steps: steps, distanceMeters: distanceMeters)
                 context.insert(bucket)
-                buckets.append(bucket)
+                index(bucket)
             }
             let row = day(timestamp)
-            let dayBuckets = buckets.filter { $0.date == row.date }
+            let dayBuckets = bucketsByDay[row.date] ?? []
             let totalSteps = dayBuckets.reduce(0) { $0 + $1.steps }
             let totalDistance = dayBuckets.reduce(0.0) { $0 + $1.distanceMeters }
             // Today's cumulative reading can lead the ring's most recent logged bucket.
@@ -62,11 +91,16 @@ final class RWfitActivityPersistence {
 
     private func day(_ timestamp: Date) -> ActivityDaily {
         let date = Calendar.current.startOfDay(for: timestamp)
-        if let row = days.first(where: { $0.date == date }) { return row }
+        if let row = days[date] { return row }
         let row = ActivityDaily(date: date, source: ActivityService.ringHistorySource)
         context.insert(row)
-        days.append(row)
+        days[date] = row
         return row
+    }
+
+    private func index(_ bucket: ActivityBucketSample) {
+        if bucketsByEpoch[bucket.startEpoch] == nil { bucketsByEpoch[bucket.startEpoch] = bucket }
+        bucketsByDay[bucket.date, default: []].append(bucket)
     }
 
     private func recordChange(_ row: ActivityDaily) {
