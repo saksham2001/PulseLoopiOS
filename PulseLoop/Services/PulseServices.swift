@@ -776,9 +776,14 @@ enum ActivityService {
         // always include pending inserts).
         try? context.save()
 
-        // Recompute the day's total from all its buckets (sum of distinct samples).
+        // Recompute the day's total from all its buckets (sum of distinct samples). `date` decides which
+        // day a bucket belongs to (it keeps the day it was stored under when the time zone changes) but
+        // isn't indexed; the unique `startEpoch` is, so it bounds the read to two days, more than any day
+        // can span.
+        let firstEpoch = Int(dayStart.timeIntervalSince1970)
+        let endEpoch = firstEpoch + 2 * 86_400
         let buckets = (try? context.fetch(FetchDescriptor<ActivityBucketSample>(
-            predicate: #Predicate { $0.date == dayStart }
+            predicate: #Predicate { $0.startEpoch >= firstEpoch && $0.startEpoch < endEpoch && $0.date == dayStart }
         ))) ?? []
         let totalSteps = buckets.reduce(0) { $0 + $1.steps }
         let totalDistance = buckets.reduce(0.0) { $0 + $1.distanceMeters }

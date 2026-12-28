@@ -42,10 +42,22 @@ enum MetricsRepository {
         activityRows(descending: context).first
     }
     
+    /// The earliest row dated anywhere within `date`'s calendar day (a row restored from an archive or
+    /// written in another time zone need not sit exactly on midnight).
     @MainActor
     static func activity(on date: Date, context: ModelContext) -> ActivityDaily? {
-        let start = Calendar.current.startOfDay(for: date)
-        return activityRows(context: context).first { Calendar.current.isDate($0.date, inSameDayAs: start) }
+        // Not "start plus one day": where the clocks skip midnight the day starts at 01:00, and that
+        // would reach into the next day.
+        guard let day = Calendar.current.dateInterval(of: .day, for: date) else { return nil }
+        let start = day.start
+        let end = day.end
+        // `createdAt` settles two rows with the same date: while the context has unsaved changes, equal
+        // rows come back in no fixed order.
+        let descriptor = FetchDescriptor<ActivityDaily>(
+            predicate: #Predicate { $0.date >= start && $0.date < end },
+            sortBy: [SortDescriptor(\.date), SortDescriptor(\.createdAt)]
+        )
+        return (try? context.fetch(descriptor))?.first
     }
     
     @MainActor
